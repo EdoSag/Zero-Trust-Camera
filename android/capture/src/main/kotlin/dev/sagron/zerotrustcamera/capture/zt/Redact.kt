@@ -168,7 +168,8 @@ object Redact {
     private fun platesChecked(ctx: Context, photo: Bitmap): Pair<List<RectF>, Boolean> {
         val small = PhotoEdit.fit(photo, 2400)
         try {
-            val words = Ocr.words(ctx, small)
+            // Unreadable is not "no plates": the caller then leaves the photo out.
+            val words = Ocr.words(ctx, small) ?: return emptyList<RectF>() to false
             val found = ArrayList<FloatArray>()
             for ((_, line) in words.groupBy { it.line }) {
                 val sorted = line.sortedBy { it.box.left }
