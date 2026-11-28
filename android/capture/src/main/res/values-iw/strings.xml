@@ -214,6 +214,10 @@
     <string name="ultra_hdr_subtitle">אזורים בהירים יותר במסכים שתומכים בזה. רק במצב צילום</string>
     <string name="video_60fps_title">60 פריימים בשנייה</string>
     <string name="video_60fps_subtitle">וידאו חלק יותר, קבצים גדולים יותר</string>
+    <string name="histogram_title">היסטוגרמה</string>
+    <string name="histogram_subtitle">כמה התמונה בהירה, מכהה לבהיר, מעל העינית</string>
+    <string name="focus_peaking_title">הדגשת פוקוס</string>
+    <string name="focus_peaking_subtitle">צובעת באדום את הקצוות החדים ביותר, כדי לבדוק מה בפוקוס</string>
     <string name="fps60_unsupported">המצלמה הזו לא יכולה לצלם 60 פריימים בשנייה בהגדרות האלה</string>
     <!-- ZT Camera: ניקוי ושיתוף -->
     <string name="clean_share_label">ניקוי ושיתוף</string>

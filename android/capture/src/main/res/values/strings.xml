@@ -266,6 +266,10 @@
     <string name="ultra_hdr_subtitle">Brighter highlights on screens that can show them. Photo mode only</string>
     <string name="video_60fps_title">60 frames a second</string>
     <string name="video_60fps_subtitle">Smoother video, larger files</string>
+    <string name="histogram_title">Histogram</string>
+    <string name="histogram_subtitle">How bright the picture is, from dark to light, over the viewfinder</string>
+    <string name="focus_peaking_title">Focus peaking</string>
+    <string name="focus_peaking_subtitle">Paints the sharpest edges red, to check what is in focus</string>
     <string name="fps60_unsupported">This camera can\'t record at 60 frames a second with these settings</string>
     <!-- ZT Camera: Clean and share (from the share sheet of other apps) -->
     <string name="clean_share_label">Clean and share</string>

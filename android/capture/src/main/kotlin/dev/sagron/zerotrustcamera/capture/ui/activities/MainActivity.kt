@@ -747,6 +747,9 @@ open class MainActivity : ZtBaseActivity(),
         if (camConfig.requireLocation) {
             requestLocation()
         }
+        // ZT Camera: histogram and focus peaking, when turned on under More settings.
+        binding.viewfinderAids.show(previewView, camConfig.histogram, camConfig.focusPeaking)
+
         // ZT Camera: the place of Private vault items, when that was turned on in the vault.
         if (savesToVault) dev.sagron.zerotrustcamera.capture.zt.VaultLocation.start(this)
 
@@ -787,6 +790,7 @@ open class MainActivity : ZtBaseActivity(),
             application.dropLocationUpdates()
         }
         dev.sagron.zerotrustcamera.capture.zt.VaultLocation.stop(this)
+        binding.viewfinderAids.stop()
         lastFrame = null
         framePrefetchedAt = 0
     }

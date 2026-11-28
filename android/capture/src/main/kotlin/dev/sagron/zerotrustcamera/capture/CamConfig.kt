@@ -140,6 +140,8 @@ class CamConfig(private val mActivity: MainActivity) {
             // where the camera can
             const val ULTRA_HDR = "zt_ultra_hdr"
             const val VIDEO_60_FPS = "zt_video_60_fps"
+            const val HISTOGRAM = "zt_histogram"
+            const val FOCUS_PEAKING = "zt_focus_peaking"
 
             // ZT Camera: scanned codes kept in the Private vault (off by default)
             const val SCAN_HISTORY = "zt_scan_history"
@@ -742,6 +744,18 @@ class CamConfig(private val mActivity: MainActivity) {
         get() = commonPref.getBoolean(SettingValues.Key.ULTRA_HDR, false)
         set(value) {
             commonPref.edit().putBoolean(SettingValues.Key.ULTRA_HDR, value).apply()
+        }
+
+    var histogram: Boolean
+        get() = commonPref.getBoolean(SettingValues.Key.HISTOGRAM, false)
+        set(value) {
+            commonPref.edit().putBoolean(SettingValues.Key.HISTOGRAM, value).apply()
+        }
+
+    var focusPeaking: Boolean
+        get() = commonPref.getBoolean(SettingValues.Key.FOCUS_PEAKING, false)
+        set(value) {
+            commonPref.edit().putBoolean(SettingValues.Key.FOCUS_PEAKING, value).apply()
         }
 
     var video60fps: Boolean
