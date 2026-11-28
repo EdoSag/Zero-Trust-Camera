@@ -99,6 +99,7 @@ class ImageCapturer(val mActivity: MainActivity) {
 
         val imageCapture = camConfig.imageCapture!!
 
+        val vaultKey = camConfig.vaultKeyForCapture()
         val imageSaver = ImageSaver(
             this,
             mActivity.applicationContext,
@@ -109,9 +110,11 @@ class ImageCapturer(val mActivity: MainActivity) {
             // A photo taken for another app (capture mode) keeps nothing
             if (camConfig.isInCaptureMode) MetadataPolicy.NOTHING
             else MetadataPolicy(camConfig.keepDateTime, camConfig.keepCameraModel),
-            vaultKey = camConfig.vaultKeyForCapture(),
+            vaultKey = vaultKey,
             targetThumbnailWidth = preview.width,
             targetThumbnailHeight = preview.height,
+            // Not for the vault, nor for a photo another app asked for
+            motionClip = if (vaultKey == null && !camConfig.isInCaptureMode) mActivity.motionSnap() else null,
         )
 
         currentImageSaver = imageSaver

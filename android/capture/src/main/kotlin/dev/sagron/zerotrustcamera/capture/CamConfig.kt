@@ -144,6 +144,7 @@ class CamConfig(private val mActivity: MainActivity) {
             const val FOCUS_PEAKING = "zt_focus_peaking"
             const val HAND_SHUTTER = "zt_hand_shutter"
             const val CLAP_SHUTTER = "zt_clap_shutter"
+            const val MOTION_PHOTOS = "zt_motion_photos"
 
             // ZT Camera: scanned codes kept in the Private vault (off by default)
             const val SCAN_HISTORY = "zt_scan_history"
@@ -770,6 +771,12 @@ class CamConfig(private val mActivity: MainActivity) {
         get() = commonPref.getBoolean(SettingValues.Key.CLAP_SHUTTER, false)
         set(value) {
             commonPref.edit().putBoolean(SettingValues.Key.CLAP_SHUTTER, value).apply()
+        }
+
+    var motionPhotos: Boolean
+        get() = commonPref.getBoolean(SettingValues.Key.MOTION_PHOTOS, false)
+        set(value) {
+            commonPref.edit().putBoolean(SettingValues.Key.MOTION_PHOTOS, value).apply()
         }
 
     var video60fps: Boolean

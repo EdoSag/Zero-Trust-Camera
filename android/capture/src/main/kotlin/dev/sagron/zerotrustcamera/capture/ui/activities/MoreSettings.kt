@@ -250,6 +250,9 @@ open class MoreSettings : ZtBaseActivity(), TextView.OnEditorActionListener {
         binding.focusPeakingToggle.setOnClickListener { camConfig.focusPeaking = binding.focusPeakingToggle.isChecked }
 
         // ZT Camera: hands-free shutter
+        binding.motionPhotosToggle.isChecked = camConfig.motionPhotos
+        binding.motionPhotosSetting.setOnClickListener { binding.motionPhotosToggle.performClick() }
+        binding.motionPhotosToggle.setOnClickListener { camConfig.motionPhotos = binding.motionPhotosToggle.isChecked }
         binding.handShutterToggle.isChecked = camConfig.handShutter
         binding.handShutterSetting.setOnClickListener { binding.handShutterToggle.performClick() }
         binding.handShutterToggle.setOnClickListener { camConfig.handShutter = binding.handShutterToggle.isChecked }

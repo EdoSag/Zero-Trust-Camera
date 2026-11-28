@@ -16,7 +16,12 @@ import java.io.File
  * whatever the time between them. Frames are drawn onto the encoder's input surface; their times
  * in the file are set from their count, not the clock. Use from one thread only.
  */
-class TimeLapseEncoder(private val out: File, val width: Int, val height: Int) {
+class TimeLapseEncoder(
+    private val out: File,
+    val width: Int,
+    val height: Int,
+    private val fps: Int = TimeLapseMath.FPS,
+) {
     private val codec = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC)
     private val surface: Surface
     private val muxer = MediaMuxer(out.path, MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4)
@@ -35,7 +40,7 @@ class TimeLapseEncoder(private val out: File, val width: Int, val height: Int) {
         val format = MediaFormat.createVideoFormat(MediaFormat.MIMETYPE_VIDEO_AVC, width, height).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
             setInteger(MediaFormat.KEY_BIT_RATE, (width.toLong() * height * 4).coerceAtMost(16_000_000).toInt())
-            setInteger(MediaFormat.KEY_FRAME_RATE, TimeLapseMath.FPS)
+            setInteger(MediaFormat.KEY_FRAME_RATE, fps)
             setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1)
         }
         codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
@@ -101,7 +106,7 @@ class TimeLapseEncoder(private val out: File, val width: Int, val height: Int) {
                     val buf = codec.getOutputBuffer(index)!!
                     val config = info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0
                     if (!config && info.size > 0 && track >= 0) {
-                        info.presentationTimeUs = TimeLapseMath.presentationUs(written)
+                        info.presentationTimeUs = written * 1_000_000L / fps
                         buf.position(info.offset)
                         buf.limit(info.offset + info.size)
                         muxer.writeSampleData(track, buf, info)

@@ -36,6 +36,11 @@ of the [Zero-Trust suite](https://zerotrust.bz).
 - **Long exposure:** 1 to 8 seconds of frames stacked on the phone. Blend
   smooths moving water and crowds; Light trails draws car lights and stars
   as lines.
+- **Motion photos** (off by default, in More settings): 1.5 seconds before
+  and after each photo become a short silent video inside the photo, in
+  the open motion photo format that Google Photos, Fossify Gallery, Immich
+  and others play. The frames are kept in memory only, never in the Private
+  vault or for photos taken for another app.
 - **Panorama (beta):** turn slowly and the photos are stitched on the phone.
   Panorama, Pro camera, Time-lapse and Long exposure open from buttons under the camera's settings
   (the arrow at the top) or by long-pressing the app icon.

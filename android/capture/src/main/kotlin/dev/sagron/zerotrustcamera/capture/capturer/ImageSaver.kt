@@ -72,6 +72,8 @@ class ImageSaver(
     val vaultKey: ByteArray?,
     @Px val targetThumbnailWidth: Int,
     @Px val targetThumbnailHeight: Int,
+    // ZT Camera: the moments around the photo, put after it as a motion photo
+    val motionClip: dev.sagron.zerotrustcamera.capture.zt.MotionPhotoRecorder.Clip? = null,
 ) : ImageCapture.OnImageCapturedCallback()
 {
     val captureTime = Date()
@@ -171,6 +173,7 @@ class ImageSaver(
     private lateinit var processedJpegBytes: ByteArray
     private var shouldUseExifOrientation = false
     private var isUltraHdr = false
+    private var isMotionPhoto = false
     private var orientation = 0
 
     @Throws(ImageSaverException::class)
@@ -204,6 +207,22 @@ class ImageSaver(
             processedJpegBytes = ByteArray(0)
             mainThreadExecutor.execute { imageCapturer.onVaultPhotoSaved(thumbnail) }
             return null
+        }
+
+        // ZT Camera: a motion photo waits for the second after the shutter to be taken
+        motionClip?.let { clip ->
+            val mp4 = try {
+                clip.video.get(MOTION_WAIT_S, java.util.concurrent.TimeUnit.SECONDS)
+            } catch (e: Exception) {
+                Log.w(TAG, "motion clip not ready", e)
+                null
+            }
+            if (mp4 != null && !isUltraHdr) {
+                dev.sagron.zerotrustcamera.capture.zt.MotionPhotoMath.build(processedJpegBytes, mp4, clip.photoUs)?.let {
+                    processedJpegBytes = it
+                    isMotionPhoto = true
+                }
+            }
         }
 
         val startOfWriting = timestamp()
@@ -332,7 +351,8 @@ class ImageSaver(
         SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(captureTime)
 
     private fun fileName(): String {
-        return IMAGE_NAME_PREFIX + dateString() + imageFileFormat
+        // ".MP" marks a motion photo, as other cameras name them
+        return IMAGE_NAME_PREFIX + dateString() + (if (isMotionPhoto) ".MP" else "") + imageFileFormat
     }
 
     private fun mimeType() = MimeTypeMap.getSingleton().getMimeTypeFromExtension(imageFileFormat) ?: "image/*"
@@ -389,6 +409,7 @@ class ImageSaver(
         private val imageWriterExecutor = Executors.newSingleThreadExecutor()
 
         private const val TAG = "ImageSaver"
+        private const val MOTION_WAIT_S = 6L
         private const val LOG_DURATION = false
     }
 
