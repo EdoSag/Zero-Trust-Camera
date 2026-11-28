@@ -383,6 +383,8 @@ class PhotoEditActivity : ZtBaseActivity() {
         val ctx = applicationContext
         val src = source
         val when_ = if (takenAt > 0) takenAt else System.currentTimeMillis()
+        // The vault open now gets the copy, even if leaving the editor locks it mid-save.
+        val decoy = VaultSession.isDecoy
         work({
             val out = PhotoEdit.render(big, steps)
             val jpeg = ByteArrayOutputStream().use { bos ->
@@ -392,7 +394,7 @@ class PhotoEditActivity : ZtBaseActivity() {
             out.recycle()
             try {
                 when (src) {
-                    Source.VAULT -> {
+                    Source.VAULT -> VaultStore.into(decoy) {
                         val pub = VaultKeys.publicKey(ctx) ?: throw IllegalStateException("no vault")
                         VaultStore.savePhoto(ctx, pub, jpeg, when_)
                         null
