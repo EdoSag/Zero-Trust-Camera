@@ -139,6 +139,7 @@ class SettingsDialog(val mActivity: MainActivity, themedContext: Context) :
         binding.openProCamera.setOnClickListener { openCamera(ProCameraActivity::class.java) }
         binding.openTimeLapse.setOnClickListener { openCamera(TimeLapseActivity::class.java) }
         binding.openLongExposure.setOnClickListener { openCamera(LongExposureActivity::class.java) }
+        binding.openSlowMotion.setOnClickListener { openCamera(dev.sagron.zerotrustcamera.capture.zt.SlowMotionActivity::class.java) }
 
         window?.setBackgroundDrawableResource(android.R.color.transparent)
         window?.setDimAmount(0f)

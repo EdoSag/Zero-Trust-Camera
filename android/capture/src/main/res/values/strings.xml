@@ -456,6 +456,15 @@
     <string name="longexp_start">Take</string>
     <string name="longexp_hold">Hold still…</string>
     <string name="longexp_failed">The long exposure couldn\'t be made</string>
+    <string name="slowmo_shortcut">Slow motion</string>
+    <string name="slowmo_hint">Plays %1$d times slower. No sound</string>
+    <string name="slowmo_speed">%1$d frames a second (%2$d× slower)</string>
+    <string name="slowmo_start">Record</string>
+    <string name="slowmo_stop">Stop</string>
+    <string name="slowmo_progress">%1$s filmed, plays for %2$s</string>
+    <string name="slowmo_too_short">Too short to keep</string>
+    <string name="slowmo_failed">The slow-motion video couldn\'t be made</string>
+    <string name="slowmo_unsupported">This phone\'s camera can\'t film slow motion</string>
     <string name="timelapse_shortcut">Time-lapse</string>
     <string name="timelapse_hint">Plays %1$dx faster. Stand the phone still, then press Start</string>
     <string name="timelapse_every">A frame every %1$d s</string>
