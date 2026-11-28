@@ -130,6 +130,10 @@ class CleanShareActivity : ZtBaseActivity() {
         } catch (e: Exception) {
             Log.w(TAG, "clean", e)
             null
+        } catch (e: OutOfMemoryError) {
+            // Left out rather than crashing the share.
+            Log.w(TAG, "clean", e)
+            null
         }
     }
 
@@ -145,14 +149,29 @@ class CleanShareActivity : ZtBaseActivity() {
     /**
      * A copy with faces and number plates under a mosaic, redrawn as a JPEG (so it carries no
      * details at all). Null when nothing was found: the photo then goes as a plain clean copy,
-     * pixels unchanged.
+     * pixels unchanged. Throws when a detector could not run, so the photo is left out rather
+     * than shared without the blur that was asked for. Decoded at most [MAX_BLUR_SIDE] pixels on
+     * its longer side, so a 50-megapixel photo can't run the app out of memory.
      */
     private fun blurredCopy(uri: Uri, base: File): Pair<File, String>? {
         val photo = android.graphics.ImageDecoder.decodeBitmap(
             android.graphics.ImageDecoder.createSource(contentResolver, uri)
-        ) { d, _, _ -> d.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE }
+        ) { d, info, _ ->
+            d.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
+            val w = info.size.width
+            val h = info.size.height
+            val long = maxOf(w, h)
+            if (long > MAX_BLUR_SIDE) {
+                d.setTargetSize(
+                    maxOf(1, (w.toLong() * MAX_BLUR_SIDE / long).toInt()),
+                    maxOf(1, (h.toLong() * MAX_BLUR_SIDE / long).toInt()),
+                )
+            }
+        }
         try {
-            val boxes = Redact.find(this, photo).all
+            val found = Redact.find(this, photo)
+            check(found.complete) { "a face or plate detector could not run" }
+            val boxes = found.all
             if (boxes.isEmpty()) return null
             val out = Redact.blur(photo, boxes)
             val file = File(base.path + ".jpg")
@@ -227,5 +246,6 @@ class CleanShareActivity : ZtBaseActivity() {
         const val TAG = "CleanShare"
         const val PREFS = "zt_clean_share"
         const val KEY_BLUR = "blur_faces_plates"
+        const val MAX_BLUR_SIDE = 4096
     }
 }
