@@ -374,7 +374,7 @@ object ScanSheet {
     }
 
     /** The ZT app, when it is installed and takes this intent; otherwise whatever the phone uses. */
-    private fun preferZt(ctx: Context, intent: Intent, app: String): Intent {
+    internal fun preferZt(ctx: Context, intent: Intent, app: String): Intent {
         val zt = Intent(intent).setPackage(ZT + app)
         return if (zt.resolveActivity(ctx.packageManager) != null) zt else intent
     }

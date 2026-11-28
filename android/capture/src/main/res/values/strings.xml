@@ -380,6 +380,9 @@
     <string name="doc_text_title">Text</string>
     <string name="doc_copy">Copy</string>
     <string name="doc_text_copied">Text copied</string>
+    <string name="doc_add_contact">Add to contacts</string>
+    <string name="doc_translate">Translate</string>
+    <string name="doc_no_app">No app on this phone can do that</string>
     <string name="doc_saved_pdf">Saved to Documents/ZT Camera</string>
     <string name="doc_saved_vault">Saved to the Private vault</string>
     <string name="doc_failed">Something went wrong. Try again.</string>
