@@ -332,6 +332,9 @@
     <string name="doc_text_title">טקסט</string>
     <string name="doc_copy">העתקה</string>
     <string name="doc_text_copied">הטקסט הועתק</string>
+    <string name="doc_add_contact">הוספה לאנשי הקשר</string>
+    <string name="doc_translate">תרגום</string>
+    <string name="doc_no_app">אין בטלפון אפליקציה שיכולה לעשות את זה</string>
     <string name="doc_saved_pdf">נשמר בתיקייה Documents/ZT Camera</string>
     <string name="doc_saved_vault">נשמר בכספת הפרטית</string>
     <string name="doc_failed">משהו השתבש. אפשר לנסות שוב.</string>

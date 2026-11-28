@@ -45,6 +45,14 @@
             <action android:name="android.intent.action.SENDTO" />
             <data android:scheme="*" />
         </intent>
+        <!-- ZT Camera: scanned text is handed to an installed translator -->
+        <intent>
+            <action android:name="android.intent.action.TRANSLATE" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT" />
+            <data android:mimeType="text/plain" />
+        </intent>
     </queries>
 
     <application>

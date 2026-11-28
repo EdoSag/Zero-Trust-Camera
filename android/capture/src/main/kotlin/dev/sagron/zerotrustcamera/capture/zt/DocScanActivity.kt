@@ -654,23 +654,37 @@ class DocScanActivity : ZtBaseActivity() {
 
         /** Read text, selectable, with a Copy button. */
         fun showTextDialog(ctx: Context, found: String) {
-            val view = TextView(ctx).apply {
+            val pad = (24 * ctx.resources.displayMetrics.density).toInt()
+            val body = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(pad, pad / 2, pad, 0)
+            }
+            body.addView(TextView(ctx).apply {
                 text = found
                 setTextIsSelectable(true)
                 textSize = 16f
-                val pad = (24 * ctx.resources.displayMetrics.density).toInt()
-                setPadding(pad, pad / 2, pad, 0)
+            })
+            // A business card: offer it to ZT Contacts (or the phone's contacts app).
+            val card = CardMath.parse(found)
+            if (card.isCard()) {
+                body.addView(com.google.android.material.button.MaterialButton(ctx).apply {
+                    setText(R.string.doc_add_contact)
+                    setOnClickListener { TextActions.addContact(ctx, card) }
+                })
             }
-            MaterialAlertDialogBuilder(ctx)
+            val dialog = MaterialAlertDialogBuilder(ctx)
                 .setTitle(R.string.doc_text_title)
-                .setView(android.widget.ScrollView(ctx).apply { addView(view) })
+                .setView(android.widget.ScrollView(ctx).apply { addView(body) })
                 .setPositiveButton(R.string.doc_copy) { _, _ ->
                     (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
                         .setPrimaryClip(ClipData.newPlainText("text", found))
                     Toast.makeText(ctx, R.string.doc_text_copied, Toast.LENGTH_SHORT).show()
                 }
                 .setNegativeButton(R.string.scan_close, null)
-                .show()
+            if (TextActions.canTranslate(ctx)) {
+                dialog.setNeutralButton(R.string.doc_translate) { _, _ -> TextActions.translate(ctx, found) }
+            }
+            dialog.show()
         }
 
         fun open(ctx: Context) {

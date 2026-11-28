@@ -105,7 +105,10 @@ of the [Zero-Trust suite](https://zerotrust.bz).
   can also be shared as a PDF or sent to ZT Notes with their text.
 - **Text from photos**, read on the phone with Tesseract (English and
   Hebrew): "Copy text" for scanned pages and for photos in the Private
-  vault. Nothing is uploaded.
+  vault. Nothing is uploaded. When the text is a business card, "Add to
+  contacts" fills in the name, job, company, phones and emails in ZT
+  Contacts (or the phone's contacts app). "Translate" hands the text to a
+  translator app already on the phone; ZT Camera itself sends nothing.
 - **No account needed.** Signing in is optional and only matters for the
   encrypted backup.
 - **Offline edition** (`…-offline.apk` in each release): the same camera
