@@ -559,6 +559,80 @@ class AppL10nEn extends AppL10n {
       'Search by what is in photos is off, and what was worked out is forgotten.';
 
   @override
+  String get vaultPinTitle => 'Vault PIN and decoy vault';
+
+  @override
+  String get vaultPinBody =>
+      'After your fingerprint, face or screen lock, the vault asks for a PIN. Your main PIN opens this vault. A second, decoy PIN opens a separate vault that looks the same, for when someone makes you open it: put a few harmless photos there. Backup is not offered in the decoy vault.';
+
+  @override
+  String get vaultPinMain => 'Main PIN';
+
+  @override
+  String get vaultPinDecoy => 'Decoy PIN';
+
+  @override
+  String get vaultPinRules =>
+      '4 to 12 digits each, and the two must be different';
+
+  @override
+  String get vaultPinSave => 'Save';
+
+  @override
+  String get vaultPinOn => 'The vault now asks for a PIN';
+
+  @override
+  String get vaultPinEnter => 'Enter your PIN';
+
+  @override
+  String get vaultPinOpen => 'Open';
+
+  @override
+  String get vaultPinWrong => 'Wrong PIN';
+
+  @override
+  String get vaultPinExpired => 'Too many wrong PINs. Open the vault again.';
+
+  @override
+  String get vaultPinAskMain => 'Enter your main PIN';
+
+  @override
+  String get vaultPinChange => 'Change PINs';
+
+  @override
+  String get vaultPinTurnOff => 'Turn off';
+
+  @override
+  String get vaultPinTurnOffConfirm =>
+      'Turn off the vault PIN? The decoy vault and everything in it are deleted for good.';
+
+  @override
+  String get vaultPinOff => 'The vault PIN is off';
+
+  @override
+  String get vaultPinReopen =>
+      'Lock the vault and open it with this PIN to change the settings.';
+
+  @override
+  String get vaultAppIcon => 'App icon';
+
+  @override
+  String get vaultAppIconBody =>
+      'A plain icon and name on the home screen instead of ZT Camera\'s. The app opens as usual. Some home screens take a moment to update, and icons you placed yourself may need adding again.';
+
+  @override
+  String get vaultAppIconStandard => 'ZT Camera';
+
+  @override
+  String get vaultAppIconCalculator => 'Calculator';
+
+  @override
+  String get vaultAppIconNotes => 'Notes';
+
+  @override
+  String get vaultAppIconChanged => 'App icon changed';
+
+  @override
   String get backupSpaceSaver => 'Space saver';
 
   @override

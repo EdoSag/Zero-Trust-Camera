@@ -1027,6 +1027,144 @@ abstract class AppL10n {
   /// **'Search by what is in photos is off, and what was worked out is forgotten.'**
   String get vaultContentSearchOff;
 
+  /// No description provided for @vaultPinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Vault PIN and decoy vault'**
+  String get vaultPinTitle;
+
+  /// No description provided for @vaultPinBody.
+  ///
+  /// In en, this message translates to:
+  /// **'After your fingerprint, face or screen lock, the vault asks for a PIN. Your main PIN opens this vault. A second, decoy PIN opens a separate vault that looks the same, for when someone makes you open it: put a few harmless photos there. Backup is not offered in the decoy vault.'**
+  String get vaultPinBody;
+
+  /// No description provided for @vaultPinMain.
+  ///
+  /// In en, this message translates to:
+  /// **'Main PIN'**
+  String get vaultPinMain;
+
+  /// No description provided for @vaultPinDecoy.
+  ///
+  /// In en, this message translates to:
+  /// **'Decoy PIN'**
+  String get vaultPinDecoy;
+
+  /// No description provided for @vaultPinRules.
+  ///
+  /// In en, this message translates to:
+  /// **'4 to 12 digits each, and the two must be different'**
+  String get vaultPinRules;
+
+  /// No description provided for @vaultPinSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get vaultPinSave;
+
+  /// No description provided for @vaultPinOn.
+  ///
+  /// In en, this message translates to:
+  /// **'The vault now asks for a PIN'**
+  String get vaultPinOn;
+
+  /// No description provided for @vaultPinEnter.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your PIN'**
+  String get vaultPinEnter;
+
+  /// No description provided for @vaultPinOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get vaultPinOpen;
+
+  /// No description provided for @vaultPinWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong PIN'**
+  String get vaultPinWrong;
+
+  /// No description provided for @vaultPinExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many wrong PINs. Open the vault again.'**
+  String get vaultPinExpired;
+
+  /// No description provided for @vaultPinAskMain.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your main PIN'**
+  String get vaultPinAskMain;
+
+  /// No description provided for @vaultPinChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change PINs'**
+  String get vaultPinChange;
+
+  /// No description provided for @vaultPinTurnOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off'**
+  String get vaultPinTurnOff;
+
+  /// No description provided for @vaultPinTurnOffConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off the vault PIN? The decoy vault and everything in it are deleted for good.'**
+  String get vaultPinTurnOffConfirm;
+
+  /// No description provided for @vaultPinOff.
+  ///
+  /// In en, this message translates to:
+  /// **'The vault PIN is off'**
+  String get vaultPinOff;
+
+  /// No description provided for @vaultPinReopen.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock the vault and open it with this PIN to change the settings.'**
+  String get vaultPinReopen;
+
+  /// No description provided for @vaultAppIcon.
+  ///
+  /// In en, this message translates to:
+  /// **'App icon'**
+  String get vaultAppIcon;
+
+  /// No description provided for @vaultAppIconBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A plain icon and name on the home screen instead of ZT Camera\'s. The app opens as usual. Some home screens take a moment to update, and icons you placed yourself may need adding again.'**
+  String get vaultAppIconBody;
+
+  /// No description provided for @vaultAppIconStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'ZT Camera'**
+  String get vaultAppIconStandard;
+
+  /// No description provided for @vaultAppIconCalculator.
+  ///
+  /// In en, this message translates to:
+  /// **'Calculator'**
+  String get vaultAppIconCalculator;
+
+  /// No description provided for @vaultAppIconNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get vaultAppIconNotes;
+
+  /// No description provided for @vaultAppIconChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'App icon changed'**
+  String get vaultAppIconChanged;
+
   /// No description provided for @backupSpaceSaver.
   ///
   /// In en, this message translates to:

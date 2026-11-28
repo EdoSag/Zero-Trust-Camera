@@ -233,7 +233,7 @@ class _PrivateVaultPageState extends ConsumerState<PrivateVaultPage>
   Future<void> _autoBackup() async {
     // Only for the account backup was turned on for: after a switch of
     // accounts nothing goes up until it is turned on again.
-    if (ref.read(offlineBuildProvider)) return;
+    if (ref.read(offlineBuildProvider) || _status?.decoy == true) return;
     final account = ref.read(backupAccountProvider);
     if (account == null || !_library.backupFor(account)) return;
     final library = _library;
@@ -357,7 +357,7 @@ class _PrivateVaultPageState extends ConsumerState<PrivateVaultPage>
   String? _authMessage(VaultAuth r) {
     final l = context.l10n;
     return switch (r) {
-      VaultAuth.ok || VaultAuth.cancelled => null,
+      VaultAuth.ok || VaultAuth.cancelled || VaultAuth.pin => null,
       VaultAuth.noScreenLock => l.vaultNeedsScreenLock,
       VaultAuth.keyLost => l.vaultKeyLost,
       VaultAuth.failed => l.vaultFailed,
@@ -368,7 +368,169 @@ class _PrivateVaultPageState extends ConsumerState<PrivateVaultPage>
     final r = await _vault.unlock();
     if (!mounted) return;
     setState(() => _message = _authMessage(r));
+    if (r == VaultAuth.pin) return _askPin();
     if (r == VaultAuth.ok) await _refresh();
+  }
+
+  /// After the fingerprint, face or screen lock: the vault PIN, which says
+  /// which vault opens. Nothing here tells the two apart.
+  Future<void> _askPin() async {
+    final l = context.l10n;
+    String? error;
+    while (mounted) {
+      final pin = await _pinDialog(l.vaultPinEnter, error: error);
+      if (!mounted) return;
+      if (pin == null) {
+        await _vault.lock();
+        break;
+      }
+      final answer = await _vault.enterPin(pin);
+      if (answer == VaultPinAnswer.ok) break;
+      if (answer == VaultPinAnswer.expired) {
+        if (mounted) setState(() => _message = l.vaultPinExpired);
+        break;
+      }
+      error = l.vaultPinWrong;
+    }
+    await _refresh();
+  }
+
+  /// Asks for one PIN; null when cancelled.
+  Future<String?> _pinDialog(String title, {String? error}) =>
+      showDialog<String>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _PinDialog(title: title, error: error),
+      );
+
+  /// The vault PIN and decoy vault: turned on here, or (after the main PIN)
+  /// changed or turned off.
+  Future<void> _openPinSettings() async {
+    final l = context.l10n;
+    if (_status?.pinOn != true) return _setPins();
+    final pin = await _pinDialog(l.vaultPinAskMain);
+    if (pin == null || !mounted) return;
+    final VaultMainPin answer;
+    try {
+      answer = await _vault.checkMainPin(pin);
+    } on VaultLockedException {
+      return _refresh();
+    }
+    if (!mounted) return;
+    switch (answer) {
+      case VaultMainPin.wrong:
+        _say((l) => l.vaultPinWrong);
+      case VaultMainPin.reopen:
+        _say((l) => l.vaultPinReopen);
+      case VaultMainPin.ok:
+        final choice = await showDialog<int>(
+          context: context,
+          builder: (c) => SimpleDialog(
+            title: Text(l.vaultPinTitle),
+            children: [
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(c, 1),
+                child: Text(l.vaultPinChange),
+              ),
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(c, 2),
+                child: Text(l.vaultPinTurnOff),
+              ),
+            ],
+          ),
+        );
+        if (!mounted) return;
+        if (choice == 1) await _setPins();
+        if (choice == 2) await _turnOffPin();
+    }
+  }
+
+  Future<void> _setPins() async {
+    final pins = await showDialog<(String, String)>(
+      context: context,
+      builder: (_) => const _SetPinsDialog(),
+    );
+    if (pins == null || !mounted) return;
+    try {
+      await _vault.setPins(main: pins.$1, decoy: pins.$2);
+      _say((l) => l.vaultPinOn);
+    } on VaultLockedException {
+      return _refresh();
+    } on Object {
+      _say((l) => l.vaultFailed);
+    }
+    await _refresh();
+  }
+
+  Future<void> _turnOffPin() async {
+    final l = context.l10n;
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        content: Text(l.vaultPinTurnOffConfirm),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(l.vaultCancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: Text(l.vaultPinTurnOff),
+          ),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
+    try {
+      await _vault.turnOffPin();
+      _say((l) => l.vaultPinOff);
+    } on VaultLockedException {
+      return _refresh();
+    } on Object {
+      _say((l) => l.vaultFailed);
+    }
+    await _refresh();
+  }
+
+  /// A plain launcher icon and name instead of ZT Camera's.
+  Future<void> _pickAppIcon() async {
+    final l = context.l10n;
+    final now = await _vault.appIcon();
+    if (!mounted) return;
+    final names = {
+      VaultAppIcon.standard: l.vaultAppIconStandard,
+      VaultAppIcon.calculator: l.vaultAppIconCalculator,
+      VaultAppIcon.notes: l.vaultAppIconNotes,
+    };
+    final picked = await showDialog<VaultAppIcon>(
+      context: context,
+      builder: (c) => SimpleDialog(
+        title: Text(l.vaultAppIcon),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+            child: Text(l.vaultAppIconBody),
+          ),
+          RadioGroup<VaultAppIcon>(
+            groupValue: now,
+            onChanged: (v) => Navigator.pop(c, v),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final e in names.entries)
+                  RadioListTile<VaultAppIcon>(
+                    value: e.key,
+                    title: Text(e.value),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    if (picked == null || picked == now || !mounted) return;
+    await _vault.setAppIcon(picked);
+    _say((l) => l.vaultAppIconChanged);
   }
 
   Future<void> _setUp() async {
@@ -938,7 +1100,9 @@ class _PrivateVaultPageState extends ConsumerState<PrivateVaultPage>
     final status = _status;
     final unlocked = status?.unlocked == true;
     final selecting = _selected.isNotEmpty;
-    final offline = ref.watch(offlineBuildProvider);
+    // The decoy vault never offers anything that reaches the account, as
+    // in the Offline build, so its items never mix with the real ones there.
+    final offline = ref.watch(offlineBuildProvider) || status?.decoy == true;
 
     return PopScope(
       canPop: !selecting,
@@ -994,6 +1158,8 @@ class _PrivateVaultPageState extends ConsumerState<PrivateVaultPage>
                   2 => _setLocation(!_location),
                   4 => _pickDisappearRule(),
                   5 => _setContentSearch(!_library.contentSearch),
+                  6 => _openPinSettings(),
+                  7 => _pickAppIcon(),
                   _ => _openAccountMedia(),
                 },
                 itemBuilder: (_) => [
@@ -1020,6 +1186,8 @@ class _PrivateVaultPageState extends ConsumerState<PrivateVaultPage>
                     checked: _library.contentSearch,
                     child: Text(l.vaultContentSearch),
                   ),
+                  PopupMenuItem(value: 6, child: Text(l.vaultPinTitle)),
+                  PopupMenuItem(value: 7, child: Text(l.vaultAppIcon)),
                 ],
               ),
             ],
@@ -1476,6 +1644,136 @@ class _VideoBadge extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// One PIN, typed hidden.
+class _PinDialog extends StatefulWidget {
+  const _PinDialog({required this.title, this.error});
+
+  final String title;
+  final String? error;
+
+  @override
+  State<_PinDialog> createState() => _PinDialogState();
+}
+
+class _PinDialogState extends State<_PinDialog> {
+  final _field = TextEditingController();
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return AlertDialog(
+      title: Text(widget.title),
+      content: TextField(
+        key: const ValueKey('vault_pin'),
+        controller: _field,
+        autofocus: true,
+        obscureText: true,
+        keyboardType: TextInputType.number,
+        maxLength: 12,
+        decoration: InputDecoration(errorText: widget.error, counterText: ''),
+        onSubmitted: (v) => Navigator.pop(context, v),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.vaultCancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, _field.text),
+          child: Text(l.vaultPinOpen),
+        ),
+      ],
+    );
+  }
+}
+
+/// The main and decoy PINs: 4 to 12 digits each, and different.
+class _SetPinsDialog extends StatefulWidget {
+  const _SetPinsDialog();
+
+  @override
+  State<_SetPinsDialog> createState() => _SetPinsDialogState();
+}
+
+class _SetPinsDialogState extends State<_SetPinsDialog> {
+  final _main = TextEditingController();
+  final _decoy = TextEditingController();
+  String? _error;
+
+  static bool _valid(String p) => RegExp(r'^[0-9]{4,12}$').hasMatch(p);
+
+  @override
+  void dispose() {
+    _main.dispose();
+    _decoy.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    return AlertDialog(
+      title: Text(l.vaultPinTitle),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.vaultPinBody),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('vault_pin_main'),
+              controller: _main,
+              obscureText: true,
+              keyboardType: TextInputType.number,
+              maxLength: 12,
+              decoration: InputDecoration(labelText: l.vaultPinMain),
+            ),
+            TextField(
+              key: const ValueKey('vault_pin_decoy'),
+              controller: _decoy,
+              obscureText: true,
+              keyboardType: TextInputType.number,
+              maxLength: 12,
+              decoration: InputDecoration(
+                labelText: l.vaultPinDecoy,
+                helperText: l.vaultPinRules,
+                helperMaxLines: 2,
+                errorText: _error,
+                errorMaxLines: 2,
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.vaultCancel),
+        ),
+        TextButton(
+          onPressed: () {
+            if (!_valid(_main.text) ||
+                !_valid(_decoy.text) ||
+                _main.text == _decoy.text) {
+              setState(() => _error = l.vaultPinRules);
+              return;
+            }
+            Navigator.pop(context, (_main.text, _decoy.text));
+          },
+          child: Text(l.vaultPinSave),
+        ),
+      ],
     );
   }
 }

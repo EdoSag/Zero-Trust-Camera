@@ -37,6 +37,13 @@ of the [Zero-Trust suite](https://zerotrust.bz).
   video player, search, favourites, albums, a trash that empties after 30
   days, disappearing photos, import from the gallery, and save or share
   copies with no metadata. Details below.
+- **Vault PIN and decoy vault** (off by default, in the vault's More menu):
+  after the fingerprint, face or screen lock a PIN is asked for. The main
+  PIN opens the real vault; a second, decoy PIN opens a separate vault with
+  only what you put there, for when someone makes you open it. Five wrong
+  PINs ask for the fingerprint, face or screen lock again.
+- **Disguised app icon:** the launcher icon and name can be ZT Camera's own,
+  a Calculator or Notes.
 - **Encrypted backup of the vault** (off until you turn it on, needs an
   account): each file is encrypted on the phone with its own key before it
   goes to your Zero-Trust account. Everything or only chosen albums, videos
@@ -174,6 +181,16 @@ Two parts in one APK:
   plain photo, since its HDR part lives in the details that are cut out. Shared copies sit in the app's cache and are wiped on the next
   unlock. Imported originals stay in the gallery (Android's photo picker can't
   delete them), and the app says so.
+- **Vault PIN and decoy vault** (`zt/VaultPin.kt`, `zt/VaultPinMath.java`).
+  Each PIN is kept only as PBKDF2-HMAC-SHA256 (120,000 rounds, its own salt).
+  The decoy vault has its own X25519 key pair and folder (`vault-d`); its
+  private key is sealed with AES-256-GCM under an HKDF key made from the main
+  private key, so it opens only right after the fingerprint, face or screen
+  lock opened the main key, and only with the decoy PIN. Both vaults look
+  the same; backup and "In your account" are not offered in the decoy one.
+  Someone who copies the app's private storage off an unlocked, rooted phone
+  could still see that a second vault exists. New photos always go to the
+  real vault. Turning the PIN off deletes the decoy vault.
 - **Disappearing photos.** Off by default. In the vault's More menu, new
   photos and videos can be set to delete themselves for good after 1 hour,
   1 day, 1 week or 30 days (counted from when each was taken), and any item

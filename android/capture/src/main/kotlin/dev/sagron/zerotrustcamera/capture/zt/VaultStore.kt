@@ -36,7 +36,29 @@ object VaultStore {
 
     private val random = SecureRandom()
 
-    fun dir(ctx: Context): File = File(ctx.noBackupFilesDir, "vault").apply { mkdirs() }
+    /** The open vault's folder: the decoy one's while it is open (see VaultPin), else the main one. */
+    fun dir(ctx: Context): File =
+        (if (decoyDestination()) VaultPin.decoyDir(ctx) else File(ctx.noBackupFilesDir, "vault"))
+            .apply { mkdirs() }
+
+    /** Whether work on this thread goes into the decoy vault: pinned by [into], else the open one. */
+    fun decoyDestination(): Boolean = destination.get() ?: VaultSession.isDecoy
+
+    // Set by [into] on the thread doing the work, so an import, an edit being saved or a library
+    // write keeps going to the vault that was open when it began, even if the vault is locked
+    // (which forgets which one was open) before it is done.
+    private val destination = ThreadLocal<Boolean?>()
+
+    /** Runs [work] with items going into the decoy vault when [decoy], else the real one. */
+    fun <T> into(decoy: Boolean, work: () -> T): T {
+        val before = destination.get()
+        destination.set(decoy)
+        try {
+            return work()
+        } finally {
+            destination.set(before)
+        }
+    }
 
     /** Where a video is recorded before it is sealed. Emptied of leftovers on each unlock. */
     fun tempDir(ctx: Context): File = File(dir(ctx), "tmp").apply { mkdirs() }

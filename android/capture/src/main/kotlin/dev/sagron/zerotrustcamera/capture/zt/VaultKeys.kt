@@ -51,7 +51,13 @@ object VaultKeys {
 
     /** What new captures are sealed to; null until the vault is set up. Needs no unlock. */
     fun publicKey(ctx: Context): ByteArray? =
-        prefs(ctx).getString(PUB, null)?.let { Base64.decode(it, Base64.NO_WRAP) }
+        // While the decoy vault is open, what is added goes into it (see VaultPin).
+        publicKeyFor(ctx, VaultStore.decoyDestination())
+
+    /** The public key of the real vault, or of the decoy one when [decoy]. */
+    fun publicKeyFor(ctx: Context, decoy: Boolean): ByteArray? =
+        if (decoy) VaultPin.decoyPublicKey(ctx)
+        else prefs(ctx).getString(PUB, null)?.let { Base64.decode(it, Base64.NO_WRAP) }
 
     fun hasScreenLock(ctx: Context): Boolean =
         ctx.getSystemService(KeyguardManager::class.java).isDeviceSecure
@@ -131,7 +137,8 @@ object VaultKeys {
             }
             try {
                 val priv = cipher.doFinal(wrapped)
-                VaultSession.open(priv)
+                // With a vault PIN, the key waits for the PIN, which says which vault opens.
+                if (VaultPin.isOn(activity)) VaultSession.hold(priv) else VaultSession.open(priv)
                 onDone(Result.OK)
             } catch (e: KeyPermanentlyInvalidatedException) {
                 onDone(Result.KEY_LOST)
@@ -242,18 +249,91 @@ object VaultSession {
     @Volatile
     private var key: ByteArray? = null
 
+    /** The main key after the fingerprint, face or screen lock, waiting for the vault PIN. */
+    @Volatile
+    private var pending: ByteArray? = null
+
+    /** Wrong PINs since the key started waiting. */
+    @Volatile
+    var wrongPins = 0
+        private set
+
+    /** Whether the open vault is the decoy one (see VaultPin). */
+    @Volatile
+    var isDecoy = false
+        private set
+
     val isUnlocked: Boolean get() = key != null
 
-    fun open(privateKey: ByteArray) {
+    val isWaitingForPin: Boolean get() = pending != null
+
+    @Synchronized
+    fun open(privateKey: ByteArray, decoy: Boolean = false) {
         key?.fill(0)
+        pending?.fill(0)
+        pending = null
+        wrongPins = 0
         key = privateKey
+        isDecoy = decoy
+    }
+
+    @Synchronized
+    fun hold(mainKey: ByteArray) {
+        key?.fill(0)
+        key = null
+        isDecoy = false
+        pending?.fill(0)
+        pending = mainKey
+        wrongPins = 0
+    }
+
+    /**
+     * The waiting main key: the waiting array itself (to name this wait in [openIfWaiting] and
+     * [wrongPin]) and a copy to work with, which a lock meanwhile doesn't wipe. Null when none.
+     */
+    @Synchronized
+    fun pendingKey(): Pair<ByteArray, ByteArray>? = pending?.let { it to it.copyOf() }
+
+    /**
+     * Opens with [privateKey] only if [waiting] is still the key waiting for the PIN: a lock
+     * while the PIN was being checked wins. Otherwise wipes [privateKey] and returns false.
+     */
+    @Synchronized
+    fun openIfWaiting(waiting: ByteArray, privateKey: ByteArray, decoy: Boolean): Boolean {
+        if (pending !== waiting) {
+            privateKey.fill(0)
+            return false
+        }
+        open(privateKey, decoy)
+        return true
+    }
+
+    /**
+     * Counts a wrong PIN for the [waiting] key: the new count, or -1 when that wait already
+     * ended. At [max] the waiting key is dropped.
+     */
+    @Synchronized
+    fun wrongPin(waiting: ByteArray, max: Int): Int {
+        if (pending !== waiting) return -1
+        wrongPins++
+        if (wrongPins >= max) {
+            val n = wrongPins
+            lock()
+            return n
+        }
+        return wrongPins
     }
 
     /** The private key, or IllegalStateException while locked. */
     fun privateKey(): ByteArray = key ?: throw IllegalStateException("vault locked")
 
+    @Synchronized
     fun lock() {
         key?.fill(0)
         key = null
+        pending?.fill(0)
+        pending = null
+        wrongPins = 0
+        isDecoy = false
     }
 }

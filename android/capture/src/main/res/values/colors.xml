@@ -15,4 +15,7 @@
     <color name="qr_result_background">#E1E3E5</color>
 
     <color name="red">#ff0000</color>
+    <!-- Disguised launcher icons (zt/AppIcon.kt) -->
+    <color name="zt_icon_calculator_bg">#FF546E7A</color>
+    <color name="zt_icon_notes_bg">#FFFFCA28</color>
 </resources>
