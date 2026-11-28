@@ -359,7 +359,8 @@ class PhotoEditActivity : ZtBaseActivity() {
 
     private fun findFaces() {
         val shown = editView.bitmap ?: return
-        work({ PhotoEdit.findFaces(shown) }) { faces ->
+        // Faces (the picture model and Android's detector) and number plates, on the phone.
+        work({ Redact.find(applicationContext, shown).all }) { faces ->
             if (faces.isEmpty()) {
                 Toast.makeText(this, R.string.edit_faces_none, Toast.LENGTH_LONG).show()
             } else {

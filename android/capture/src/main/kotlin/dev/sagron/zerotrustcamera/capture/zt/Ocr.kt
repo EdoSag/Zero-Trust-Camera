@@ -60,4 +60,51 @@ object Ocr {
             tess.recycle()
         }
     }
+
+    /** A word read in a picture: its text, its box in pixels, and which line it is on. */
+    data class Word(val text: String, val box: android.graphics.Rect, val line: Int)
+
+    /**
+     * The words in [bitmap] with their boxes, read as scattered text (signs, plates) in English
+     * letters and digits only. Empty when the language files are not in the app. Slow: never on
+     * the main thread.
+     */
+    fun words(ctx: Context, bitmap: Bitmap): List<Word> = synchronized(lock) {
+        val root = dataDir(ctx) ?: return emptyList()
+        if (languages(ctx)?.split('+')?.contains("eng") != true) return emptyList()
+        val tess = TessBaseAPI()
+        try {
+            if (!tess.init(root.path, "eng")) return emptyList()
+            tess.pageSegMode = TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT
+            tess.setImage(bitmap)
+            tess.getUTF8Text() // runs the recognition the iterator walks
+            val lines = boxes(tess, TessBaseAPI.PageIteratorLevel.RIL_TEXTLINE)
+            boxes(tess, TessBaseAPI.PageIteratorLevel.RIL_WORD).map { (text, box) ->
+                // The line a word is on: the one holding its middle.
+                val line = lines.indexOfFirst { it.second.contains(box.centerX(), box.centerY()) }
+                Word(text, box, if (line >= 0) line else lines.size + box.top)
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "words", e)
+            emptyList()
+        } finally {
+            tess.recycle()
+        }
+    }
+
+    private fun boxes(tess: TessBaseAPI, level: Int): List<Pair<String, android.graphics.Rect>> {
+        val it = tess.resultIterator ?: return emptyList()
+        val out = ArrayList<Pair<String, android.graphics.Rect>>()
+        try {
+            it.begin()
+            do {
+                val text = it.getUTF8Text(level)?.trim()
+                val box = it.getBoundingRect(level)
+                if (!text.isNullOrEmpty() && box != null) out.add(text to box)
+            } while (it.next(level))
+        } finally {
+            it.delete()
+        }
+        return out
+    }
 }
