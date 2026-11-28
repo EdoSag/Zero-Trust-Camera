@@ -235,6 +235,14 @@ open class MoreSettings : ZtBaseActivity(), TextView.OnEditorActionListener {
             }
         }
 
+        // ZT Camera: histogram and focus peaking over the viewfinder
+        binding.histogramToggle.isChecked = camConfig.histogram
+        binding.histogramSetting.setOnClickListener { binding.histogramToggle.performClick() }
+        binding.histogramToggle.setOnClickListener { camConfig.histogram = binding.histogramToggle.isChecked }
+        binding.focusPeakingToggle.isChecked = camConfig.focusPeaking
+        binding.focusPeakingSetting.setOnClickListener { binding.focusPeakingToggle.performClick() }
+        binding.focusPeakingToggle.setOnClickListener { camConfig.focusPeaking = binding.focusPeakingToggle.isChecked }
+
         // Account, language and about live in the app's other half (Flutter, on the shared
         // Zero-Trust core). Not offered from the lock screen: that screen needs the phone unlocked.
         val ztAppSetting = binding.ztAppSetting

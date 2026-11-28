@@ -18,6 +18,10 @@ of the [Zero-Trust suite](https://zerotrust.bz).
   settings.
 - **Pro camera:** manual ISO, shutter, focus and white balance, with RAW
   (DNG) on phones that support it.
+- **Histogram and focus peaking** (off by default, under More settings):
+  a live brightness histogram over the viewfinder, and the sharpest edges
+  painted red to check focus. Worked out on the phone from a small copy of
+  the preview that is never saved.
 - **Panorama (beta):** turn slowly and the photos are stitched on the phone.
   Panorama and Pro camera open from buttons under the camera's settings
   (the arrow at the top) or by long-pressing the app icon.
