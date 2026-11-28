@@ -52,7 +52,7 @@ object VaultKeys {
     /** What new captures are sealed to; null until the vault is set up. Needs no unlock. */
     fun publicKey(ctx: Context): ByteArray? =
         // While the decoy vault is open, what is added goes into it (see VaultPin).
-        publicKeyFor(ctx, VaultSession.isDecoy)
+        publicKeyFor(ctx, VaultStore.decoyDestination())
 
     /** The public key of the real vault, or of the decoy one when [decoy]. */
     fun publicKeyFor(ctx: Context, decoy: Boolean): ByteArray? =
