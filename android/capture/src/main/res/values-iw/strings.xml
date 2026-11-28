@@ -396,4 +396,8 @@
     <string name="recorder_check">בדיקת המקליט: %1$s</string>
     <string name="record_in_memory_title">הקלטת וידאו בזיכרון (בטא)</string>
     <string name="record_in_memory_subtitle">במצב פרטי הסרטון נשמר בזיכרון עד שהוא ננעל, כך ששום דבר גלוי לא נכתב לאחסון. ההקלטה נעצרת מעצמה בכמה מאות MB.</string>
+
+    <!-- ZT Camera: disguised launcher icon (zt/AppIcon.kt) -->
+    <string name="app_icon_calculator">מחשבון</string>
+    <string name="app_icon_notes">פתקים</string>
 </resources>

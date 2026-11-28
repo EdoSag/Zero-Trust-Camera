@@ -556,6 +556,81 @@ class AppL10nHe extends AppL10n {
       'החיפוש לפי מה שיש בתמונות כבוי, ומה שנלמד עליהן נמחק.';
 
   @override
+  String get vaultPinTitle => 'קוד לכספת וכספת הסוואה';
+
+  @override
+  String get vaultPinBody =>
+      'אחרי טביעת האצבע, הפנים או נעילת המסך, הכספת מבקשת קוד. הקוד הראשי פותח את הכספת הזו. קוד שני, קוד הסוואה, פותח כספת נפרדת שנראית אותו דבר, למקרה שמישהו מכריח אותך לפתוח אותה: כדאי לשים בה כמה תמונות תמימות. אין גיבוי בכספת ההסוואה.';
+
+  @override
+  String get vaultPinMain => 'קוד ראשי';
+
+  @override
+  String get vaultPinDecoy => 'קוד הסוואה';
+
+  @override
+  String get vaultPinRules =>
+      '4 עד 12 ספרות כל אחד, והשניים חייבים להיות שונים';
+
+  @override
+  String get vaultPinSave => 'שמירה';
+
+  @override
+  String get vaultPinOn => 'הכספת מבקשת עכשיו קוד';
+
+  @override
+  String get vaultPinEnter => 'הקלדת הקוד';
+
+  @override
+  String get vaultPinOpen => 'פתיחה';
+
+  @override
+  String get vaultPinWrong => 'קוד שגוי';
+
+  @override
+  String get vaultPinExpired =>
+      'יותר מדי קודים שגויים. צריך לפתוח את הכספת מחדש.';
+
+  @override
+  String get vaultPinAskMain => 'הקלדת הקוד הראשי';
+
+  @override
+  String get vaultPinChange => 'שינוי הקודים';
+
+  @override
+  String get vaultPinTurnOff => 'כיבוי';
+
+  @override
+  String get vaultPinTurnOffConfirm =>
+      'לכבות את הקוד לכספת? כספת ההסוואה וכל מה שבה יימחקו לצמיתות.';
+
+  @override
+  String get vaultPinOff => 'הקוד לכספת כבוי';
+
+  @override
+  String get vaultPinReopen =>
+      'כדי לשנות את ההגדרות, צריך לנעול את הכספת ולפתוח אותה עם הקוד הזה.';
+
+  @override
+  String get vaultAppIcon => 'סמל האפליקציה';
+
+  @override
+  String get vaultAppIconBody =>
+      'סמל ושם פשוטים במסך הבית במקום אלה של ZT Camera. האפליקציה נפתחת כרגיל. בחלק ממסכי הבית השינוי מופיע אחרי רגע, וייתכן שצריך להוסיף מחדש סמלים שהוצבו ידנית.';
+
+  @override
+  String get vaultAppIconStandard => 'ZT Camera';
+
+  @override
+  String get vaultAppIconCalculator => 'מחשבון';
+
+  @override
+  String get vaultAppIconNotes => 'פתקים';
+
+  @override
+  String get vaultAppIconChanged => 'סמל האפליקציה הוחלף';
+
+  @override
   String get backupSpaceSaver => 'חיסכון במקום';
 
   @override

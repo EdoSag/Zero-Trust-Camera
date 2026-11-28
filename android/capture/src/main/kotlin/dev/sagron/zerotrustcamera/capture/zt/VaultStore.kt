@@ -36,7 +36,9 @@ object VaultStore {
 
     private val random = SecureRandom()
 
-    fun dir(ctx: Context): File = File(ctx.noBackupFilesDir, "vault").apply { mkdirs() }
+    /** The open vault's folder: the decoy one's while it is open (see VaultPin), else the main one. */
+    fun dir(ctx: Context): File =
+        (if (VaultSession.isDecoy) VaultPin.decoyDir(ctx) else File(ctx.noBackupFilesDir, "vault")).apply { mkdirs() }
 
     /** Where a video is recorded before it is sealed. Emptied of leftovers on each unlock. */
     fun tempDir(ctx: Context): File = File(dir(ctx), "tmp").apply { mkdirs() }

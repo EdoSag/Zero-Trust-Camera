@@ -50,7 +50,60 @@ class FakeVault implements VaultBackend {
     unlocked: unlocked,
     privateMode: privateMode,
     screenLock: screenLock,
+    decoy: decoy,
+    pinOn: mainPin != null,
   );
+
+  /// The vault PIN: null is off.
+  String? mainPin;
+  String? decoyPin;
+  bool decoy = false;
+  bool waitingForPin = false;
+  int wrongPins = 0;
+  VaultAppIcon icon = VaultAppIcon.standard;
+
+  @override
+  Future<VaultPinAnswer> enterPin(String pin) async {
+    if (!waitingForPin) return VaultPinAnswer.expired;
+    if (pin == mainPin || pin == decoyPin) {
+      waitingForPin = false;
+      unlocked = true;
+      decoy = pin == decoyPin;
+      return VaultPinAnswer.ok;
+    }
+    if (++wrongPins >= 5) {
+      waitingForPin = false;
+      return VaultPinAnswer.expired;
+    }
+    return VaultPinAnswer.wrong;
+  }
+
+  @override
+  Future<VaultMainPin> checkMainPin(String pin) async {
+    _check();
+    if (pin != mainPin) return VaultMainPin.wrong;
+    return decoy ? VaultMainPin.reopen : VaultMainPin.ok;
+  }
+
+  @override
+  Future<void> setPins({required String main, required String decoy}) async {
+    _check();
+    mainPin = main;
+    decoyPin = decoy;
+  }
+
+  @override
+  Future<void> turnOffPin() async {
+    _check();
+    mainPin = null;
+    decoyPin = null;
+  }
+
+  @override
+  Future<VaultAppIcon> appIcon() async => icon;
+
+  @override
+  Future<void> setAppIcon(VaultAppIcon icon) async => this.icon = icon;
 
   @override
   Future<VaultAuth> setUp() async {
@@ -63,12 +116,21 @@ class FakeVault implements VaultBackend {
   @override
   Future<VaultAuth> unlock() async {
     unlocks++;
+    if (unlockAnswer == VaultAuth.ok && mainPin != null) {
+      waitingForPin = true;
+      wrongPins = 0;
+      return VaultAuth.pin;
+    }
     if (unlockAnswer == VaultAuth.ok) unlocked = true;
     return unlockAnswer;
   }
 
   @override
-  Future<void> lock() async => unlocked = false;
+  Future<void> lock() async {
+    unlocked = false;
+    decoy = false;
+    waitingForPin = false;
+  }
 
   @override
   Future<void> setPrivateMode(bool on) async => privateMode = on;
@@ -597,6 +659,164 @@ void main() {
         tester.getTopLeft(find.byKey(const ValueKey('a'))).dx,
         lessThan(tester.getTopLeft(find.byKey(const ValueKey('b'))).dx),
       );
+    });
+
+    testWidgets('vault PIN: the decoy PIN opens a vault with no backup', (
+      tester,
+    ) async {
+      _phone(tester);
+      final vault = FakeVault(items: [_item('a', now)])
+        ..mainPin = '1234'
+        ..decoyPin = '9999';
+      await tester.pumpWidget(
+        app(
+          PrivateVaultPage(now: () => now),
+          overrides: [vaultBackendProvider.overrideWithValue(vault)],
+        ),
+      );
+      await tester.pumpAndSettle();
+      // After the fingerprint: the PIN.
+      expect(find.text('Enter your PIN'), findsOneWidget);
+      final pin = find.byKey(const ValueKey('vault_pin'));
+      await tester.enterText(pin, '0000');
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      expect(find.text('Wrong PIN'), findsOneWidget);
+      await tester.enterText(find.byKey(const ValueKey('vault_pin')), '9999');
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      expect(vault.decoy, isTrue);
+      expect(find.byKey(const ValueKey('a')), findsOneWidget);
+      expect(find.byTooltip('Encrypted backup'), findsNothing);
+      // Its settings ask for the main PIN, as the real vault's do; the main
+      // PIN here says to open the vault with it.
+      await tester.tap(find.byTooltip('More'));
+      await tester.pumpAndSettle();
+      expect(find.text('In your account'), findsNothing);
+      await tester.tap(find.text('Vault PIN and decoy vault'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('vault_pin')), '1234');
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Lock the vault and open it'), findsOneWidget);
+      // Locked and opened with the main PIN: backup is back.
+      await tester.tap(find.byTooltip('Lock'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Unlock'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('vault_pin')), '1234');
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      expect(vault.decoy, isFalse);
+      expect(find.byTooltip('Encrypted backup'), findsOneWidget);
+    });
+
+    testWidgets('vault PIN: five wrong PINs ask for the screen lock again', (
+      tester,
+    ) async {
+      _phone(tester);
+      final vault = FakeVault(items: [_item('a', now)])
+        ..mainPin = '1234'
+        ..decoyPin = '9999';
+      await tester.pumpWidget(
+        app(
+          PrivateVaultPage(now: () => now),
+          overrides: [vaultBackendProvider.overrideWithValue(vault)],
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 5; i++) {
+        await tester.enterText(find.byKey(const ValueKey('vault_pin')), '0000');
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+      }
+      expect(find.byKey(const ValueKey('vault_pin')), findsNothing);
+      expect(find.textContaining('Too many wrong PINs'), findsOneWidget);
+      expect(find.text('Unlock'), findsOneWidget);
+      expect(vault.unlocked, isFalse);
+    });
+
+    testWidgets('vault PIN: turned on from More, then off with the main PIN', (
+      tester,
+    ) async {
+      _phone(tester);
+      final vault = FakeVault(unlocked: true, items: [_item('a', now)]);
+      await tester.pumpWidget(
+        app(
+          PrivateVaultPage(now: () => now),
+          overrides: [vaultBackendProvider.overrideWithValue(vault)],
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Vault PIN and decoy vault'));
+      await tester.pumpAndSettle();
+      // The same PIN twice is refused.
+      await tester.enterText(
+        find.byKey(const ValueKey('vault_pin_main')),
+        '1234',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('vault_pin_decoy')),
+        '1234',
+      );
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(vault.mainPin, isNull);
+      await tester.enterText(
+        find.byKey(const ValueKey('vault_pin_decoy')),
+        '5678',
+      );
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(vault.mainPin, '1234');
+      expect(vault.decoyPin, '5678');
+      expect(find.text('The vault now asks for a PIN'), findsOneWidget);
+      // Off again: main PIN, then Turn off, then sure.
+      await tester.tap(find.byTooltip('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Vault PIN and decoy vault'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('vault_pin')), '5678');
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      expect(find.text('Wrong PIN'), findsOneWidget);
+      await tester.tap(find.byTooltip('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Vault PIN and decoy vault'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const ValueKey('vault_pin')), '1234');
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Turn off'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('deleted for good'), findsOneWidget);
+      await tester.tap(find.text('Turn off'));
+      await tester.pumpAndSettle();
+      expect(vault.mainPin, isNull);
+      expect(find.text('The vault PIN is off'), findsOneWidget);
+    });
+
+    testWidgets('app icon: a plain one picked from More', (tester) async {
+      _phone(tester);
+      final vault = FakeVault(unlocked: true, items: [_item('a', now)]);
+      await tester.pumpWidget(
+        app(
+          PrivateVaultPage(now: () => now),
+          overrides: [vaultBackendProvider.overrideWithValue(vault)],
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('App icon'));
+      await tester.pumpAndSettle();
+      expect(find.text('ZT Camera'), findsOneWidget);
+      await tester.tap(find.text('Calculator'));
+      await tester.pumpAndSettle();
+      expect(vault.icon, VaultAppIcon.calculator);
+      expect(find.text('App icon changed'), findsOneWidget);
     });
 
     testWidgets('a cancelled unlock leaves the locked screen with a button', (

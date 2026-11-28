@@ -29,6 +29,8 @@ import dev.sagron.zerotrustcamera.capture.zt.PhotoEditActivity
 import dev.sagron.zerotrustcamera.capture.zt.VaultKeys
 import dev.sagron.zerotrustcamera.capture.zt.VaultLocation
 import dev.sagron.zerotrustcamera.capture.zt.VaultSession
+import dev.sagron.zerotrustcamera.capture.zt.VaultPin
+import dev.sagron.zerotrustcamera.capture.zt.AppIcon
 import dev.sagron.zerotrustcamera.capture.zt.VaultStore
 import dev.sagron.zerotrustcamera.capture.zt.VaultTransfer
 import dev.sagron.zerotrustcamera.capture.zt.VaultVideoActivity
@@ -71,12 +73,19 @@ class VaultChannel(
                 "unlocked" to VaultSession.isUnlocked,
                 "privateMode" to (CamConfig.isPrivateVaultOn(ctx) && VaultKeys.isSetUp(ctx)),
                 "screenLock" to VaultKeys.hasScreenLock(ctx),
+                "waitingForPin" to VaultSession.isWaitingForPin,
+                "decoy" to VaultSession.isDecoy,
+                "pinOn" to VaultPin.isOn(ctx),
             ))
             "setUp" -> VaultKeys.setUp(activity) { r ->
                 if (r == VaultKeys.Result.OK) CamConfig.setPrivateVaultOn(ctx, true)
                 result.success(name(r))
             }
             "unlock" -> VaultKeys.unlock(activity) { r ->
+                if (r == VaultKeys.Result.OK && VaultSession.isWaitingForPin) {
+                    result.success("pin")
+                    return@unlock
+                }
                 if (r == VaultKeys.Result.OK) {
                     io.execute {
                         VaultStore.cleanUp(ctx)
@@ -84,6 +93,43 @@ class VaultChannel(
                     }
                 }
                 result.success(name(r))
+            }
+            // The vault PIN (see VaultPin): which vault opens is decided here.
+            "enterPin" -> background(result) {
+                val answer = VaultPin.enter(ctx, call.argument<String>("pin").orEmpty())
+                if (answer == VaultPin.Answer.MAIN || answer == VaultPin.Answer.DECOY) {
+                    VaultStore.cleanUp(ctx)
+                    VaultTransfer.clearShared(ctx)
+                }
+                // The caller never learns which vault opened.
+                when (answer) {
+                    VaultPin.Answer.MAIN, VaultPin.Answer.DECOY -> "ok"
+                    VaultPin.Answer.WRONG -> "wrong"
+                    VaultPin.Answer.EXPIRED, VaultPin.Answer.LOCKED -> "expired"
+                }
+            }
+            "checkMainPin" -> background(result) {
+                val pin = call.argument<String>("pin").orEmpty()
+                when {
+                    !VaultSession.isUnlocked -> throw IllegalStateException("locked")
+                    VaultSession.isDecoy -> if (VaultPin.isMain(ctx, pin)) "reopen" else "wrong"
+                    VaultPin.isMain(ctx, pin) -> "ok"
+                    else -> "wrong"
+                }
+            }
+            "setPins" -> unlocked(result) { _ ->
+                VaultPin.setPins(ctx, call.argument<String>("main").orEmpty(), call.argument<String>("decoy").orEmpty())
+                null
+            }
+            "turnOffPin" -> unlocked(result) { _ ->
+                VaultPin.turnOff(ctx)
+                null
+            }
+            // A plain launcher icon and name instead of ZT Camera's (see AppIcon).
+            "appIcon" -> result.success(AppIcon.current(ctx))
+            "setAppIcon" -> {
+                AppIcon.set(ctx, call.argument<String>("name").orEmpty())
+                result.success(null)
             }
             "lock" -> {
                 VaultSession.lock()

@@ -59,6 +59,8 @@ class VaultStatus {
     required this.unlocked,
     required this.privateMode,
     required this.screenLock,
+    this.decoy = false,
+    this.pinOn = false,
   });
 
   final bool setUp;
@@ -69,10 +71,27 @@ class VaultStatus {
 
   /// The phone has a screen lock, which the vault needs.
   final bool screenLock;
+
+  /// The open vault is the decoy one (opened with the decoy PIN). Nothing
+  /// that reaches the account is offered in it.
+  final bool decoy;
+
+  /// A vault PIN is asked for after the fingerprint, face or screen lock.
+  final bool pinOn;
 }
 
+/// What a PIN typed at the vault did.
+enum VaultPinAnswer { ok, wrong, expired }
+
+/// What checking the main PIN in the settings said: it is right, wrong, or
+/// right but the vault has to be opened with it first.
+enum VaultMainPin { ok, wrong, reopen }
+
+/// The launcher icon: ZT Camera's own, or a plain one.
+enum VaultAppIcon { standard, calculator, notes }
+
 /// How setting up or unlocking went.
-enum VaultAuth { ok, cancelled, noScreenLock, keyLost, failed }
+enum VaultAuth { ok, cancelled, noScreenLock, keyLost, failed, pin }
 
 /// Thrown when the vault locked itself (the app was left) during a call.
 /// One scanned code kept in the vault (scan history).
@@ -101,6 +120,20 @@ abstract class VaultBackend {
   Future<VaultStatus> status();
   Future<VaultAuth> setUp();
   Future<VaultAuth> unlock();
+
+  /// The vault PIN, asked for after [unlock] answers [VaultAuth.pin]. The
+  /// answer never says which vault opened.
+  Future<VaultPinAnswer> enterPin(String pin);
+  Future<VaultMainPin> checkMainPin(String pin);
+
+  /// Turns the vault PIN on, or changes both PINs (main vault only).
+  Future<void> setPins({required String main, required String decoy});
+
+  /// Turns the PIN off; the decoy vault and its items are deleted.
+  Future<void> turnOffPin();
+
+  Future<VaultAppIcon> appIcon();
+  Future<void> setAppIcon(VaultAppIcon icon);
   Future<void> lock();
   Future<void> setPrivateMode(bool on);
 
@@ -252,6 +285,7 @@ class ChannelVaultBackend implements VaultBackend {
     'cancelled' => VaultAuth.cancelled,
     'noScreenLock' => VaultAuth.noScreenLock,
     'keyLost' => VaultAuth.keyLost,
+    'pin' => VaultAuth.pin,
     _ => VaultAuth.failed,
   };
 
@@ -264,6 +298,8 @@ class ChannelVaultBackend implements VaultBackend {
         unlocked: m?['unlocked'] == true,
         privateMode: m?['privateMode'] == true,
         screenLock: m?['screenLock'] == true,
+        decoy: m?['decoy'] == true,
+        pinOn: m?['pinOn'] == true,
       );
     } on MissingPluginException {
       return const VaultStatus(
@@ -280,6 +316,46 @@ class ChannelVaultBackend implements VaultBackend {
 
   @override
   Future<VaultAuth> unlock() async => _auth(await _call<String>('unlock'));
+
+  @override
+  Future<VaultPinAnswer> enterPin(String pin) async =>
+      switch (await _call<String>('enterPin', {'pin': pin})) {
+        'ok' => VaultPinAnswer.ok,
+        'wrong' => VaultPinAnswer.wrong,
+        _ => VaultPinAnswer.expired,
+      };
+
+  @override
+  Future<VaultMainPin> checkMainPin(String pin) async =>
+      switch (await _call<String>('checkMainPin', {'pin': pin})) {
+        'ok' => VaultMainPin.ok,
+        'reopen' => VaultMainPin.reopen,
+        _ => VaultMainPin.wrong,
+      };
+
+  @override
+  Future<void> setPins({required String main, required String decoy}) =>
+      _call<void>('setPins', {'main': main, 'decoy': decoy});
+
+  @override
+  Future<void> turnOffPin() => _call<void>('turnOffPin');
+
+  @override
+  Future<VaultAppIcon> appIcon() async =>
+      switch (await _call<String>('appIcon')) {
+        'calculator' => VaultAppIcon.calculator,
+        'notes' => VaultAppIcon.notes,
+        _ => VaultAppIcon.standard,
+      };
+
+  @override
+  Future<void> setAppIcon(VaultAppIcon icon) => _call<void>('setAppIcon', {
+    'name': switch (icon) {
+      VaultAppIcon.standard => 'default',
+      VaultAppIcon.calculator => 'calculator',
+      VaultAppIcon.notes => 'notes',
+    },
+  });
 
   @override
   Future<void> lock() => _call<void>('lock');
