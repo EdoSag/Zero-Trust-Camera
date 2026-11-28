@@ -218,6 +218,10 @@
     <string name="histogram_subtitle">כמה התמונה בהירה, מכהה לבהיר, מעל העינית</string>
     <string name="focus_peaking_title">הדגשת פוקוס</string>
     <string name="focus_peaking_subtitle">צובעת באדום את הקצוות החדים ביותר, כדי לבדוק מה בפוקוס</string>
+    <string name="hand_shutter_title">צילום ביד</string>
+    <string name="hand_shutter_subtitle">הרימו יד מול המצלמה לרגע: התמונה תצולם אחרי 3 שניות</string>
+    <string name="clap_shutter_title">צילום במחיאת כף</string>
+    <string name="clap_shutter_subtitle">מחאו כף או אמרו מילה בקול כדי לצלם. משתמש במיקרופון כשהמצלמה פתוחה; שום דבר לא מוקלט</string>
     <string name="fps60_unsupported">המצלמה הזו לא יכולה לצלם 60 פריימים בשנייה בהגדרות האלה</string>
     <!-- ZT Camera: ניקוי ושיתוף -->
     <string name="clean_share_label">ניקוי ושיתוף</string>
