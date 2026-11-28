@@ -32,22 +32,37 @@ object Redact {
     private var interpreter: Interpreter? = null
     private val anchors = RedactMath.faceAnchors()
 
-    data class Found(val faces: List<RectF>, val plates: List<RectF>) {
+    /**
+     * What was found. [complete] is false when a detector could not run (its model is missing or
+     * it failed), so an empty result then does not mean the photo is clear.
+     */
+    data class Found(val faces: List<RectF>, val plates: List<RectF>, val complete: Boolean = true) {
         val all: List<RectF> get() = faces + plates
     }
 
     /** Faces and plates in [photo]. Slow: never on the main thread. */
-    fun find(ctx: Context, photo: Bitmap): Found = Found(faces(ctx, photo), plates(ctx, photo))
+    fun find(ctx: Context, photo: Bitmap): Found {
+        val faces = facesChecked(ctx, photo)
+        val plates = platesChecked(ctx, photo)
+        return Found(faces.first, plates.first, faces.second && plates.second)
+    }
 
     /** [photo] with [boxes] under a coarse mosaic, as a new bitmap. */
     fun blur(photo: Bitmap, boxes: List<RectF>): Bitmap = PhotoEdit.render(photo, listOf(EditOp.Hide(boxes)))
 
-    fun faces(ctx: Context, photo: Bitmap): List<RectF> {
+    fun faces(ctx: Context, photo: Bitmap): List<RectF> = facesChecked(ctx, photo).first
+
+    /** The faces, and whether the model ran (false: only Android's own detector looked). */
+    private fun facesChecked(ctx: Context, photo: Bitmap): Pair<List<RectF>, Boolean> {
         val found = ArrayList<FloatArray>()
+        var ran = false
         // Plenty for the tiles below, and much quicker to draw than a full-size photo.
         val small = PhotoEdit.fit(photo, 1600)
         try {
-            found += modelFaces(ctx, small)
+            modelFaces(ctx, small)?.let {
+                found += it
+                ran = true
+            }
         } catch (e: Exception) {
             Log.w(TAG, "faces", e)
         } finally {
@@ -55,7 +70,7 @@ object Redact {
         }
         // Android's detector finds some the model misses (and the other way round).
         for (r in PhotoEdit.findFaces(photo)) found += floatArrayOf(r.left, r.top, r.right, r.bottom)
-        return RedactMath.merge(found).map { RedactMath.padFace(it).toRect() }
+        return RedactMath.merge(found).map { RedactMath.padFace(it).toRect() } to ran
     }
 
     private fun load(ctx: Context): Interpreter? {
@@ -72,8 +87,8 @@ object Redact {
      * pixels there. It runs on the whole photo, then on square tiles of half and a third of the
      * shorter side, overlapping by a quarter.
      */
-    private fun modelFaces(ctx: Context, photo: Bitmap): List<FloatArray> = synchronized(lock) {
-        val model = load(ctx) ?: return emptyList()
+    private fun modelFaces(ctx: Context, photo: Bitmap): List<FloatArray>? = synchronized(lock) {
+        val model = load(ctx) ?: return null
         val w = photo.width
         val h = photo.height
         val out = ArrayList<FloatArray>()
@@ -147,7 +162,10 @@ object Redact {
      * Number plates: runs of one to three words on a line, or whole lines, that look like a
      * plate. The photo is read at up to 2400 pixels on its longer side.
      */
-    fun plates(ctx: Context, photo: Bitmap): List<RectF> {
+    fun plates(ctx: Context, photo: Bitmap): List<RectF> = platesChecked(ctx, photo).first
+
+    /** The plates, and whether reading the text worked. */
+    private fun platesChecked(ctx: Context, photo: Bitmap): Pair<List<RectF>, Boolean> {
         val small = PhotoEdit.fit(photo, 2400)
         try {
             val words = Ocr.words(ctx, small)
@@ -168,10 +186,10 @@ object Redact {
                     }
                 }
             }
-            return RedactMath.merge(found).map { RedactMath.padPlate(it).toRect() }
+            return RedactMath.merge(found).map { RedactMath.padPlate(it).toRect() } to true
         } catch (e: Exception) {
             Log.w(TAG, "plates", e)
-            return emptyList()
+            return emptyList<RectF>() to false
         } finally {
             if (small !== photo) small.recycle()
         }
