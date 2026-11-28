@@ -48,14 +48,20 @@ public class ShutterMathTest {
         assertFalse(hold.feed(true, 0));
         assertFalse(hold.feed(true, 500));
         assertTrue(hold.feed(true, 800));
-        // Still there: no second photo during the cooldown.
+        // Still there: no second photo, during the cooldown or after it.
         assertFalse(hold.feed(true, 1200));
         assertFalse(hold.feed(true, 4700));
+        assertFalse(hold.feed(true, 6500));
+        assertFalse(hold.feed(true, 12250));
         // A break restarts the wait.
-        assertFalse(hold.feed(false, 5000));
-        assertFalse(hold.feed(true, 5100));
-        assertFalse(hold.feed(true, 5800));
-        assertTrue(hold.feed(true, 5900));
+        assertFalse(hold.feed(false, 13000));
+        assertFalse(hold.feed(true, 13100));
+        assertFalse(hold.feed(true, 13800));
+        assertTrue(hold.feed(true, 13900));
+        // Gone and back within the cooldown: still no photo.
+        assertFalse(hold.feed(false, 14000));
+        assertFalse(hold.feed(true, 14100));
+        assertFalse(hold.feed(true, 15000));
     }
 
     @Test
