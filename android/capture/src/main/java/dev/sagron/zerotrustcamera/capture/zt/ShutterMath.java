@@ -57,14 +57,16 @@ public final class ShutterMath {
     }
 
     /**
-     * Fires once a hand has been seen without a break for [holdMs], then not again until
-     * [cooldownMs] after that, so one raised hand takes one photo.
+     * Fires once a hand has been seen without a break for [holdMs]. After that it waits for the
+     * hand to go (at least one frame without it) and for [cooldownMs] to pass, so one raised hand
+     * takes one photo however long it stays up.
      */
     public static final class Hold {
         private final long holdMs;
         private final long cooldownMs;
         private long seenSince = -1;
         private long firedAt = Long.MIN_VALUE / 2;
+        private boolean latched = false;
 
         public Hold(long holdMs, long cooldownMs) {
             this.holdMs = holdMs;
@@ -75,18 +77,21 @@ public final class ShutterMath {
         public boolean feed(boolean seen, long nowMs) {
             if (!seen) {
                 seenSince = -1;
+                latched = false;
                 return false;
             }
-            if (nowMs - firedAt < cooldownMs) return false;
+            if (latched || nowMs - firedAt < cooldownMs) return false;
             if (seenSince < 0) seenSince = nowMs;
             if (nowMs - seenSince < holdMs) return false;
             firedAt = nowMs;
             seenSince = -1;
+            latched = true;
             return true;
         }
 
         public void reset() {
             seenSince = -1;
+            latched = false;
         }
     }
 

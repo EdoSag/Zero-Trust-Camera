@@ -56,7 +56,9 @@ class HandsFreeShutter(private val ctx: Context, private val onTrigger: (Int) ->
     private val reg = FloatArray(2016 * 18)
     private val cls = FloatArray(2016)
 
-    @Volatile private var listening = false
+    // Each listener runs until its own token is cleared, so one still finishing a read can
+    // never keep going next to its replacement.
+    private var listenToken: java.util.concurrent.atomic.AtomicBoolean? = null
     private var audio: Thread? = null
 
     /** Whether a photo may be taken now; checked again on the main thread before each trigger. */
@@ -86,7 +88,10 @@ class HandsFreeShutter(private val ctx: Context, private val onTrigger: (Int) ->
         thread = null
         worker = null
         busy = false
-        listening = false
+        listenToken?.set(false)
+        listenToken = null
+        // The old recorder is released before a new one starts (a read lasts at most 50 ms).
+        audio?.let { if (it !== Thread.currentThread()) it.join(500) }
         audio = null
     }
 
@@ -177,7 +182,8 @@ class HandsFreeShutter(private val ctx: Context, private val onTrigger: (Int) ->
 
     @SuppressLint("MissingPermission")
     private fun startListening() {
-        listening = true
+        val token = java.util.concurrent.atomic.AtomicBoolean(true)
+        listenToken = token
         audio = Thread({
             val rate = 16000
             val min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
@@ -197,11 +203,11 @@ class HandsFreeShutter(private val ctx: Context, private val onTrigger: (Int) ->
             val buf = ShortArray(rate / 20)
             try {
                 rec.startRecording()
-                while (listening) {
+                while (token.get()) {
                     val n = rec.read(buf, 0, buf.size)
                     if (n <= 0) continue
                     val db = ShutterMath.peakDb(buf, n)
-                    if (clap.feed(db, SystemClock.uptimeMillis()) && !paused) fire(CLAP)
+                    if (clap.feed(db, SystemClock.uptimeMillis()) && !paused && token.get()) fire(CLAP)
                 }
             } catch (e: Exception) {
                 Log.w(TAG, "clap", e)
