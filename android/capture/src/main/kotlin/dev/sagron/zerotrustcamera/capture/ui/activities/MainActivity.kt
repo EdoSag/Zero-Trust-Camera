@@ -492,6 +492,11 @@ open class MainActivity : ZtBaseActivity(),
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
             prefetchLastFrame()
         }
+        // ZT Camera: a burst ends when the finger lifts, which the shutter itself may not hear:
+        // it is disabled while each photo is taken, and a disabled view gets no touches.
+        if (burstHeld && (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL)) {
+            endBurst()
+        }
         return super.dispatchTouchEvent(ev)
     }
 
@@ -998,12 +1003,6 @@ open class MainActivity : ZtBaseActivity(),
             burstCount = 1
             imageCapturer.takePicture()
             true
-        }
-        captureButton.setOnTouchListener { _, e ->
-            if (burstHeld && (e.action == MotionEvent.ACTION_UP || e.action == MotionEvent.ACTION_CANCEL)) {
-                endBurst()
-            }
-            false
         }
 
         captureButton.setOnClickListener {
