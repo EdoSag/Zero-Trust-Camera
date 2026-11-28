@@ -48,6 +48,7 @@ import dev.sagron.zerotrustcamera.capture.databinding.SettingsBinding
 import dev.sagron.zerotrustcamera.capture.ui.activities.MainActivity
 import dev.sagron.zerotrustcamera.capture.ui.activities.MoreSettings
 import dev.sagron.zerotrustcamera.capture.zt.PanoramaActivity
+import dev.sagron.zerotrustcamera.capture.zt.LongExposureActivity
 import dev.sagron.zerotrustcamera.capture.zt.ProCameraActivity
 import dev.sagron.zerotrustcamera.capture.zt.TimeLapseActivity
 import com.google.android.material.color.MaterialColors
@@ -137,6 +138,7 @@ class SettingsDialog(val mActivity: MainActivity, themedContext: Context) :
         binding.openPanorama.setOnClickListener { openCamera(PanoramaActivity::class.java) }
         binding.openProCamera.setOnClickListener { openCamera(ProCameraActivity::class.java) }
         binding.openTimeLapse.setOnClickListener { openCamera(TimeLapseActivity::class.java) }
+        binding.openLongExposure.setOnClickListener { openCamera(LongExposureActivity::class.java) }
 
         window?.setBackgroundDrawableResource(android.R.color.transparent)
         window?.setDimAmount(0f)

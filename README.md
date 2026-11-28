@@ -33,8 +33,11 @@ of the [Zero-Trust suite](https://zerotrust.bz).
   at 30 frames a second (15 to 150 times faster). Encoded on the phone
   straight into a video with no details in it; in Private mode it goes
   into the vault.
+- **Long exposure:** 1 to 8 seconds of frames stacked on the phone. Blend
+  smooths moving water and crowds; Light trails draws car lights and stars
+  as lines.
 - **Panorama (beta):** turn slowly and the photos are stitched on the phone.
-  Panorama, Pro camera and Time-lapse open from buttons under the camera's settings
+  Panorama, Pro camera, Time-lapse and Long exposure open from buttons under the camera's settings
   (the arrow at the top) or by long-pressing the app icon.
 - **Clean files by default.** A saved photo keeps only its orientation. A
   saved video has its recording time cleared. Two switches under More

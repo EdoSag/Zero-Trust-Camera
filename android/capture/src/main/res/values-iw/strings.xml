@@ -398,6 +398,15 @@
     <string name="private_shot_on">התמונות נשמרות בכספת הפרטית</string>
     <string name="private_shot_failed">לא ניתן היה להגדיר את הכספת הפרטית, ולכן המצלמה לא נפתחה.</string>
     <!-- ZT Camera: panorama -->
+    <string name="longexp_shortcut">חשיפה ארוכה</string>
+    <string name="longexp_blend">מיזוג</string>
+    <string name="longexp_trails">שובלי אור</string>
+    <string name="longexp_seconds">%1$d שנ\'</string>
+    <string name="longexp_hint_blend">מחליק מים זורמים והמונים. החזיקו יציב או העמידו את הטלפון</string>
+    <string name="longexp_hint_trails">מצייר אורות מכוניות וכוכבים כקווים. הכי טוב בלילה, עם הטלפון מונח</string>
+    <string name="longexp_start">צלם</string>
+    <string name="longexp_hold">החזיקו יציב…</string>
+    <string name="longexp_failed">לא ניתן היה ליצור את החשיפה הארוכה</string>
     <string name="timelapse_shortcut">הילוך מהיר</string>
     <string name="timelapse_hint">מתנגן מהר פי %1$d. העמידו את הטלפון יציב ולחצו התחל</string>
     <string name="timelapse_every">פריים כל %1$d שניות</string>

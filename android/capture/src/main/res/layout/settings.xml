@@ -457,6 +457,18 @@
                     android:maxLines="1"
                     android:text="@string/timelapse_shortcut"/>
 
+                <TextView
+                    android:id="@+id/open_long_exposure"
+                    android:layout_height="wrap_content"
+                    android:layout_width="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/settings_bg"
+                    android:foreground="@drawable/more_settings_bg"
+                    android:paddingHorizontal="18dp"
+                    android:paddingVertical="10dp"
+                    android:maxLines="1"
+                    android:text="@string/longexp_shortcut"/>
+
             </LinearLayout>
 
         </HorizontalScrollView>
