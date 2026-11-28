@@ -218,6 +218,8 @@
     <string name="histogram_subtitle">כמה התמונה בהירה, מכהה לבהיר, מעל העינית</string>
     <string name="focus_peaking_title">הדגשת פוקוס</string>
     <string name="focus_peaking_subtitle">צובעת באדום את הקצוות החדים ביותר, כדי לבדוק מה בפוקוס</string>
+    <string name="motion_photos_title">תמונות חיות</string>
+    <string name="motion_photos_subtitle">שומר שנייה וחצי לפני ואחרי כל תמונה כסרטון קצר ושקט בתוכה. גלריות שמכירות תמונות חיות מנגנות אותו</string>
     <string name="hand_shutter_title">צילום ביד</string>
     <string name="hand_shutter_subtitle">הרימו יד מול המצלמה לרגע: התמונה תצולם אחרי 3 שניות</string>
     <string name="clap_shutter_title">צילום במחיאת כף</string>

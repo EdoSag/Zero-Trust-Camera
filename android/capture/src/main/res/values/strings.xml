@@ -270,6 +270,8 @@
     <string name="histogram_subtitle">How bright the picture is, from dark to light, over the viewfinder</string>
     <string name="focus_peaking_title">Focus peaking</string>
     <string name="focus_peaking_subtitle">Paints the sharpest edges red, to check what is in focus</string>
+    <string name="motion_photos_title">Motion photos</string>
+    <string name="motion_photos_subtitle">Keeps 1.5 seconds before and after each photo as a short silent video inside it. Galleries that know motion photos play it</string>
     <string name="hand_shutter_title">Hand shutter</string>
     <string name="hand_shutter_subtitle">Hold a hand up to the camera for a moment: a photo is taken after 3 seconds</string>
     <string name="clap_shutter_title">Clap shutter</string>

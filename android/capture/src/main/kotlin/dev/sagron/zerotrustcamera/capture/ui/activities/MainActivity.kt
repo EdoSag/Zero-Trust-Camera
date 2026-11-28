@@ -738,7 +738,14 @@ open class MainActivity : ZtBaseActivity(),
         val hand = photo && camConfig.handShutter
         val clap = photo && camConfig.clapShutter
         if (hand || clap) handsFree.start(previewView, hand, clap) else handsFree.stop()
+        if (photo && camConfig.motionPhotos) motionPhotos.start(previewView) else motionPhotos.stop()
     }
+
+    // ZT Camera: motion photos (see MotionPhotoRecorder)
+    private val motionPhotos by lazy { dev.sagron.zerotrustcamera.capture.zt.MotionPhotoRecorder(applicationContext) }
+
+    fun motionSnap(): dev.sagron.zerotrustcamera.capture.zt.MotionPhotoRecorder.Clip? =
+        if (javaClass == MainActivity::class.java && handsFreeResumed) motionPhotos.snap() else null
 
     private fun onHandsFree(kind: Int) {
         if (!handsFreeResumed || camConfig.isVideoMode || camConfig.isQRMode) return
@@ -853,6 +860,7 @@ open class MainActivity : ZtBaseActivity(),
         endBurst()
         handsFreeResumed = false
         handsFree.stop()
+        motionPhotos.stop()
         lastFrame = null
         framePrefetchedAt = 0
     }
