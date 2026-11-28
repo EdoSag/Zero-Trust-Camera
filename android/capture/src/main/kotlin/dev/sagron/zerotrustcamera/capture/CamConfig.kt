@@ -142,6 +142,8 @@ class CamConfig(private val mActivity: MainActivity) {
             const val VIDEO_60_FPS = "zt_video_60_fps"
             const val HISTOGRAM = "zt_histogram"
             const val FOCUS_PEAKING = "zt_focus_peaking"
+            const val HAND_SHUTTER = "zt_hand_shutter"
+            const val CLAP_SHUTTER = "zt_clap_shutter"
 
             // ZT Camera: scanned codes kept in the Private vault (off by default)
             const val SCAN_HISTORY = "zt_scan_history"
@@ -756,6 +758,18 @@ class CamConfig(private val mActivity: MainActivity) {
         get() = commonPref.getBoolean(SettingValues.Key.FOCUS_PEAKING, false)
         set(value) {
             commonPref.edit().putBoolean(SettingValues.Key.FOCUS_PEAKING, value).apply()
+        }
+
+    var handShutter: Boolean
+        get() = commonPref.getBoolean(SettingValues.Key.HAND_SHUTTER, false)
+        set(value) {
+            commonPref.edit().putBoolean(SettingValues.Key.HAND_SHUTTER, value).apply()
+        }
+
+    var clapShutter: Boolean
+        get() = commonPref.getBoolean(SettingValues.Key.CLAP_SHUTTER, false)
+        set(value) {
+            commonPref.edit().putBoolean(SettingValues.Key.CLAP_SHUTTER, value).apply()
         }
 
     var video60fps: Boolean
@@ -2419,6 +2433,9 @@ class CamConfig(private val mActivity: MainActivity) {
         mActivity.updateSelfTimerBadge()
 
         startCamera(true)
+
+        // ZT Camera: the hands-free shutter takes photos only, so it rests in Video and QR.
+        mActivity.refreshHandsFree()
 
         // A mode can change with no touch involved, so the strip follows the camera and not the
         // other way round - currentMode, because an extension that fails to bind falls back to

@@ -5,6 +5,7 @@
 #   list is packed inside the model file and copied out next to it.
 # - MediaPipe's BlazeFace short-range face detector (float16, Apache 2.0), for blurring faces
 #   before a photo is shared.
+# - MediaPipe's palm detector (lite, Apache 2.0), for the hands-free shutter.
 # Each file must match its SHA-256 in tool/vision_model.sha256.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -46,3 +47,20 @@ if [ "$want" != "$sum" ]; then
   exit 1
 fi
 echo "blaze_face_short_range.tflite $(stat -c %s "$FACE") bytes, sha256 $sum"
+
+# MediaPipe's palm detector (lite, Apache 2.0), for the hands-free shutter: hold up a hand and a
+# photo is taken after a short countdown.
+PALM_URL=https://storage.googleapis.com/mediapipe-assets/palm_detection_lite.tflite
+PALM="$OUT/palm_detection_lite.tflite"
+if [ ! -s "$PALM" ]; then
+  curl -fsSL --retry 4 -o "$PALM.part" "$PALM_URL"
+  mv "$PALM.part" "$PALM"
+fi
+sum=$(sha256sum "$PALM" | cut -d' ' -f1)
+want=$(grep -E ' palm_detection_lite.tflite$' tool/vision_model.sha256 | cut -d' ' -f1)
+if [ "$want" != "$sum" ]; then
+  echo "::error::palm_detection_lite.tflite hash $sum does not match the pinned $want"
+  rm -f "$PALM"
+  exit 1
+fi
+echo "palm_detection_lite.tflite $(stat -c %s "$PALM") bytes, sha256 $sum"

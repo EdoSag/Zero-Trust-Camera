@@ -39,10 +39,11 @@ class CountDownTimerUI @JvmOverloads constructor(
         camConfig = mainActivity.camConfig
     }
 
-    fun startTimer() {
+    // ZT Camera: [seconds] lets the hands-free shutter count down 3 whatever the timer setting.
+    fun startTimer(seconds: Int = mActivity.timerDuration) {
         cancelTimer()
 
-        timer = object : CountDownTimer(mActivity.timerDuration * 1000L, 1000L) {
+        timer = object : CountDownTimer(seconds * 1000L, 1000L) {
             override fun onTick(pendingMs: Long) {
                 val pendingS = (pendingMs / 1000) + 1
 

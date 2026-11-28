@@ -22,6 +22,11 @@ of the [Zero-Trust suite](https://zerotrust.bz).
   a live brightness histogram over the viewfinder, and the sharpest edges
   painted red to check focus. Worked out on the phone from a small copy of
   the preview that is never saved.
+- **Hands-free shutter** (off by default, under More settings): hold a hand
+  up to the camera and a photo is taken after a 3 second countdown
+  (MediaPipe's palm detector, on the phone), or clap or say a word loudly.
+  The clap shutter only looks at how loud the microphone is; nothing is
+  recorded. Both rest in Video and QR.
 - **Panorama (beta):** turn slowly and the photos are stitched on the phone.
   Panorama and Pro camera open from buttons under the camera's settings
   (the arrow at the top) or by long-pressing the app icon.

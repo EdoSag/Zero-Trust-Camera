@@ -45,6 +45,12 @@ open class MoreSettings : ZtBaseActivity(), TextView.OnEditorActionListener {
 
     private lateinit var pQField: EditText
 
+    // ZT Camera: the clap shutter needs the microphone (only its loudness is looked at).
+    private val micForClap = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        camConfig.clapShutter = granted
+        binding.clapShutterToggle.isChecked = granted
+    }
+
     private val dirPickerHandler = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) {
@@ -242,6 +248,24 @@ open class MoreSettings : ZtBaseActivity(), TextView.OnEditorActionListener {
         binding.focusPeakingToggle.isChecked = camConfig.focusPeaking
         binding.focusPeakingSetting.setOnClickListener { binding.focusPeakingToggle.performClick() }
         binding.focusPeakingToggle.setOnClickListener { camConfig.focusPeaking = binding.focusPeakingToggle.isChecked }
+
+        // ZT Camera: hands-free shutter
+        binding.handShutterToggle.isChecked = camConfig.handShutter
+        binding.handShutterSetting.setOnClickListener { binding.handShutterToggle.performClick() }
+        binding.handShutterToggle.setOnClickListener { camConfig.handShutter = binding.handShutterToggle.isChecked }
+        binding.clapShutterToggle.isChecked = camConfig.clapShutter
+        binding.clapShutterSetting.setOnClickListener { binding.clapShutterToggle.performClick() }
+        binding.clapShutterToggle.setOnClickListener {
+            val on = binding.clapShutterToggle.isChecked
+            if (on && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED
+            ) {
+                binding.clapShutterToggle.isChecked = false
+                micForClap.launch(android.Manifest.permission.RECORD_AUDIO)
+            } else {
+                camConfig.clapShutter = on
+            }
+        }
 
         // Account, language and about live in the app's other half (Flutter, on the shared
         // Zero-Trust core). Not offered from the lock screen: that screen needs the phone unlocked.

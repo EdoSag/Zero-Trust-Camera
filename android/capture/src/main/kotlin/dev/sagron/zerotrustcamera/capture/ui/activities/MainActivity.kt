@@ -718,6 +718,33 @@ open class MainActivity : ZtBaseActivity(),
         return super.onKeyDown(keyCode, event)
     }
 
+    // ZT Camera: hold up a hand or clap to take a photo. Only in the plain camera: not on the lock
+    // screen, nor for a photo another app asked for, nor in the private shot.
+    private val handsFree by lazy {
+        dev.sagron.zerotrustcamera.capture.zt.HandsFreeShutter(applicationContext) { kind ->
+            onHandsFree(kind)
+        }
+    }
+    private var handsFreeResumed = false
+
+    fun refreshHandsFree() {
+        if (!handsFreeResumed || javaClass != MainActivity::class.java) return
+        val photo = !camConfig.isVideoMode && !camConfig.isQRMode
+        val hand = photo && camConfig.handShutter
+        val clap = photo && camConfig.clapShutter
+        if (hand || clap) handsFree.start(previewView, hand, clap) else handsFree.stop()
+    }
+
+    private fun onHandsFree(kind: Int) {
+        if (!handsFreeResumed || camConfig.isVideoMode || camConfig.isQRMode) return
+        if (videoCapturer.isRecording || cdTimer.isRunning || !captureButton.isEnabled) return
+        if (kind == dev.sagron.zerotrustcamera.capture.zt.HandsFreeShutter.HAND) {
+            cdTimer.startTimer(3)
+        } else {
+            captureButton.performClick()
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         resumeOrientationSensor()
@@ -747,6 +774,10 @@ open class MainActivity : ZtBaseActivity(),
         if (camConfig.requireLocation) {
             requestLocation()
         }
+        // ZT Camera: hands-free shutter, when turned on under More settings.
+        handsFreeResumed = true
+        refreshHandsFree()
+
         // ZT Camera: histogram and focus peaking, when turned on under More settings.
         binding.viewfinderAids.show(previewView, camConfig.histogram, camConfig.focusPeaking)
 
@@ -791,6 +822,8 @@ open class MainActivity : ZtBaseActivity(),
         }
         dev.sagron.zerotrustcamera.capture.zt.VaultLocation.stop(this)
         binding.viewfinderAids.stop()
+        handsFreeResumed = false
+        handsFree.stop()
         lastFrame = null
         framePrefetchedAt = 0
     }
