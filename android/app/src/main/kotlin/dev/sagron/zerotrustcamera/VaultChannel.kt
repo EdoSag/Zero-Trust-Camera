@@ -605,9 +605,12 @@ class VaultChannel(
     }
 
     private fun <T> background(result: MethodChannel.Result, work: () -> T) {
+        // A call made while a vault is open works on that vault to the end, even if the vault is
+        // locked before it runs (locking forgets whether the decoy one was open).
+        val decoy = if (VaultSession.isUnlocked) VaultSession.isDecoy else null
         io.execute {
             try {
-                val value = work()
+                val value = if (decoy == null) work() else VaultStore.into(decoy, work)
                 main.post { result.success(value) }
             } catch (e: Exception) {
                 android.util.Log.w(TAG, "vault call", e)
