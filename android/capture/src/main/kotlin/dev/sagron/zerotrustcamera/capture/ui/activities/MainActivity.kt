@@ -745,6 +745,29 @@ open class MainActivity : ZtBaseActivity(),
         }
     }
 
+    // ZT Camera: burst
+    private var burstHeld = false
+    private var burstCount = 0
+
+    fun onBurstShotTaken() {
+        if (!burstHeld) return
+        if (burstCount >= MAX_BURST) {
+            endBurst()
+            return
+        }
+        burstCount++
+        handler.post { if (burstHeld) imageCapturer.takePicture() }
+    }
+
+    fun endBurst() {
+        if (!burstHeld) return
+        burstHeld = false
+        if (burstCount > 1) {
+            showMessage(resources.getQuantityString(R.plurals.burst_taken, burstCount, burstCount))
+        }
+        burstCount = 0
+    }
+
     override fun onResume() {
         super.onResume()
         resumeOrientationSensor()
@@ -822,6 +845,7 @@ open class MainActivity : ZtBaseActivity(),
         }
         dev.sagron.zerotrustcamera.capture.zt.VaultLocation.stop(this)
         binding.viewfinderAids.stop()
+        endBurst()
         handsFreeResumed = false
         handsFree.stop()
         lastFrame = null
@@ -964,6 +988,24 @@ open class MainActivity : ZtBaseActivity(),
         }
 
         captureButton = binding.captureButton
+        // ZT Camera: hold the shutter in photo mode for a burst, as many photos as the camera can
+        // take one after another (up to MAX_BURST) until it is let go.
+        captureButton.setOnLongClickListener {
+            if (camConfig.isVideoMode || camConfig.isQRMode || camConfig.isInCaptureMode ||
+                cdTimer.isRunning || imageCapturer.isTakingPicture || videoCapturer.isRecording
+            ) return@setOnLongClickListener false
+            burstHeld = true
+            burstCount = 1
+            imageCapturer.takePicture()
+            true
+        }
+        captureButton.setOnTouchListener { _, e ->
+            if (burstHeld && (e.action == MotionEvent.ACTION_UP || e.action == MotionEvent.ACTION_CANCEL)) {
+                endBurst()
+            }
+            false
+        }
+
         captureButton.setOnClickListener {
             resetAutoSleep()
 
@@ -1508,6 +1550,7 @@ open class MainActivity : ZtBaseActivity(),
 
     companion object {
         private const val TAG = "GOCam"
+        private const val MAX_BURST = 20
         private const val autoCenterFocusDuration = 2000L
         private val hexArray = "0123456789ABCDEF".toCharArray()
 

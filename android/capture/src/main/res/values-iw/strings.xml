@@ -231,6 +231,12 @@
     <string name="clean_share_to_vault">שמירה בכספת הפרטית</string>
     <string name="clean_share_working">מנקה…</string>
     <string name="clean_share_blur">טשטוש פנים ולוחיות רישוי בתמונות</string>
+    <plurals name="burst_taken">
+        <item quantity="one">צולמה תמונה אחת</item>
+        <item quantity="two">צולמו %d תמונות</item>
+        <item quantity="many">צולמו %d תמונות</item>
+        <item quantity="other">צולמו %d תמונות</item>
+    </plurals>
     <plurals name="clean_share_blurred">
         <item quantity="one">טושטש פריט אחד</item>
         <item quantity="two">טושטשו %d פריטים</item>

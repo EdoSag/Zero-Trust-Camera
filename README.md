@@ -22,6 +22,8 @@ of the [Zero-Trust suite](https://zerotrust.bz).
   a live brightness histogram over the viewfinder, and the sharpest edges
   painted red to check focus. Worked out on the phone from a small copy of
   the preview that is never saved.
+- **Burst:** hold the shutter in photo mode and photos are taken one after
+  another, as fast as the camera can (up to 20), until you let go.
 - **Hands-free shutter** (off by default, under More settings): hold a hand
   up to the camera and a photo is taken after a 3 second countdown
   (MediaPipe's palm detector, on the phone), or clap or say a word loudly.

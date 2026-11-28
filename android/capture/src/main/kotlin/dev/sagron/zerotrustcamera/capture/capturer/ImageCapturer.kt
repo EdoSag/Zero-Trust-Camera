@@ -132,6 +132,8 @@ class ImageCapturer(val mActivity: MainActivity) {
     fun onCaptureSuccess() {
         unfadeCaptureButton()
         currentImageSaver = null
+        // ZT Camera: the next photo of a burst, while the shutter is still held.
+        mActivity.onBurstShotTaken()
 
         camConfig.mPlayer.playShutterSound()
         camConfig.snapPreview()
@@ -168,6 +170,7 @@ class ImageCapturer(val mActivity: MainActivity) {
 
     fun onCaptureError(exception: ImageCaptureException) {
         Log.e(TAG, "onCaptureError", exception)
+        mActivity.endBurst()
 
         unfadeCaptureButton()
         currentImageSaver = null
