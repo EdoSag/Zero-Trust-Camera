@@ -401,6 +401,47 @@
 
         </LinearLayout>
 
+        <!-- ZT Camera: the other cameras, so they can be found without the launcher shortcuts. -->
+        <LinearLayout
+            android:id="@+id/zt_camera_buttons"
+            android:visibility="invisible"
+            android:orientation="horizontal"
+            android:layout_height="wrap_content"
+            android:layout_width="wrap_content"
+            android:layout_below="@id/settings_dialog"
+            android:layout_alignParentStart="true"
+            android:layout_toStartOf="@+id/more_settings"
+            android:layout_marginStart="@dimen/settings_dialog_horizontal_margin"
+            android:layout_marginTop="8dp">
+
+            <TextView
+                android:id="@+id/open_panorama"
+                android:layout_height="wrap_content"
+                android:layout_width="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/settings_bg"
+                android:foreground="@drawable/more_settings_bg"
+                android:paddingHorizontal="18dp"
+                android:paddingVertical="10dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="@string/pano_shortcut"/>
+
+            <TextView
+                android:id="@+id/open_pro_camera"
+                android:layout_height="wrap_content"
+                android:layout_width="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/settings_bg"
+                android:foreground="@drawable/more_settings_bg"
+                android:paddingHorizontal="18dp"
+                android:paddingVertical="10dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="@string/pro_shortcut"/>
+
+        </LinearLayout>
+
         <TextView
             android:id="@+id/more_settings"
             android:visibility="invisible"
