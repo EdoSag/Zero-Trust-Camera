@@ -44,24 +44,30 @@ object VaultPin {
      * opened. Slow (PBKDF2): never on the main thread.
      */
     fun enter(ctx: Context, pin: String): Answer {
-        val main = VaultSession.pendingKey() ?: return Answer.LOCKED
-        val p = prefs(ctx)
-        if (matches(pin, p, MAIN_SALT, MAIN_HASH)) {
-            VaultSession.open(main.copyOf())
-            return Answer.MAIN
+        // A copy: the app may be left (and the waiting key wiped) while PBKDF2 runs, and then
+        // the result must not reopen anything.
+        val (waiting, main) = VaultSession.pendingKey() ?: return Answer.LOCKED
+        try {
+            val p = prefs(ctx)
+            if (matches(pin, p, MAIN_SALT, MAIN_HASH)) {
+                return if (VaultSession.openIfWaiting(waiting, main.copyOf(), decoy = false)) Answer.MAIN
+                else Answer.LOCKED
+            }
+            if (matches(pin, p, DECOY_SALT, DECOY_HASH)) {
+                val sealed = p.getString(DECOY_SEALED, null)?.let(::unb64) ?: return Answer.WRONG
+                val decoy = VaultPinMath.openDecoyKey(main, sealed)
+                return if (VaultSession.openIfWaiting(waiting, decoy, decoy = true)) Answer.DECOY
+                else Answer.LOCKED
+            }
+            val wrong = VaultSession.wrongPin(waiting, MAX_WRONG)
+            return when {
+                wrong < 0 -> Answer.LOCKED
+                wrong >= MAX_WRONG -> Answer.EXPIRED
+                else -> Answer.WRONG
+            }
+        } finally {
+            main.fill(0)
         }
-        if (matches(pin, p, DECOY_SALT, DECOY_HASH)) {
-            val sealed = p.getString(DECOY_SEALED, null)?.let(::unb64) ?: return Answer.WRONG
-            val decoy = VaultPinMath.openDecoyKey(main, sealed)
-            VaultSession.open(decoy, decoy = true)
-            return Answer.DECOY
-        }
-        VaultSession.wrongPins++
-        if (VaultSession.wrongPins >= MAX_WRONG) {
-            VaultSession.lock()
-            return Answer.EXPIRED
-        }
-        return Answer.WRONG
     }
 
     /** Whether [pin] is the main PIN. Slow: never on the main thread. */

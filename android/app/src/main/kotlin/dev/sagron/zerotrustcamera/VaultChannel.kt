@@ -402,6 +402,8 @@ class VaultChannel(
                     return
                 }
                 pendingImport = result
+                // Leaving for the picker locks the vault, so which vault this is for is kept now.
+                importIntoDecoy = VaultSession.isDecoy
                 pickMedia()
             }
             "playVideo" -> {
@@ -560,17 +562,20 @@ class VaultChannel(
     }
 
     /** The photo picker's answer (see ZtAppActivity). */
+    private var importIntoDecoy = false
+
     fun onPicked(uris: List<Uri>) {
         val result = pendingImport ?: return
         pendingImport = null
         val ctx = activity.applicationContext
-        val pub = VaultKeys.publicKey(ctx)
+        val decoy = importIntoDecoy
+        val pub = VaultKeys.publicKeyFor(ctx, decoy)
         if (pub == null) {
             result.success(0)
             return
         }
         io.execute {
-            val added = uris.count { VaultTransfer.import(ctx, pub, it) }
+            val added = VaultStore.into(decoy) { uris.count { VaultTransfer.import(ctx, pub, it) } }
             main.post { result.success(added) }
         }
     }
