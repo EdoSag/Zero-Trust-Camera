@@ -49,6 +49,7 @@ import dev.sagron.zerotrustcamera.capture.ui.activities.MainActivity
 import dev.sagron.zerotrustcamera.capture.ui.activities.MoreSettings
 import dev.sagron.zerotrustcamera.capture.zt.PanoramaActivity
 import dev.sagron.zerotrustcamera.capture.zt.ProCameraActivity
+import dev.sagron.zerotrustcamera.capture.zt.TimeLapseActivity
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.radiobutton.MaterialRadioButton
@@ -135,6 +136,7 @@ class SettingsDialog(val mActivity: MainActivity, themedContext: Context) :
         cameraButtons = binding.ztCameraButtons
         binding.openPanorama.setOnClickListener { openCamera(PanoramaActivity::class.java) }
         binding.openProCamera.setOnClickListener { openCamera(ProCameraActivity::class.java) }
+        binding.openTimeLapse.setOnClickListener { openCamera(TimeLapseActivity::class.java) }
 
         window?.setBackgroundDrawableResource(android.R.color.transparent)
         window?.setDimAmount(0f)

@@ -398,6 +398,15 @@
     <string name="private_shot_on">התמונות נשמרות בכספת הפרטית</string>
     <string name="private_shot_failed">לא ניתן היה להגדיר את הכספת הפרטית, ולכן המצלמה לא נפתחה.</string>
     <!-- ZT Camera: panorama -->
+    <string name="timelapse_shortcut">הילוך מהיר</string>
+    <string name="timelapse_hint">מתנגן מהר פי %1$d. העמידו את הטלפון יציב ולחצו התחל</string>
+    <string name="timelapse_every">פריים כל %1$d שניות</string>
+    <string name="timelapse_every_half">פריים כל חצי שנייה</string>
+    <string name="timelapse_start">התחל</string>
+    <string name="timelapse_stop">עצור ושמור</string>
+    <string name="timelapse_progress">מקליט %1$s, וידאו %2$s</string>
+    <string name="timelapse_failed">לא ניתן היה ליצור את ההילוך המהיר</string>
+    <string name="timelapse_too_short">קצר מדי לשמירה: הקליטו לפחות שנייה של וידאו</string>
     <string name="pano_shortcut">פנורמה</string>
     <string name="pano_hint_start">מחזיקים את הטלפון זקוף ולוחצים על התחלה</string>
     <string name="pano_hint_sweep">מסתובבים לאט לצד אחד. שומרים על הטלפון ישר.</string>

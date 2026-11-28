@@ -29,8 +29,12 @@ of the [Zero-Trust suite](https://zerotrust.bz).
   (MediaPipe's palm detector, on the phone), or clap or say a word loudly.
   The clap shutter only looks at how loud the microphone is; nothing is
   recorded. Both rest in Video and QR.
+- **Time-lapse:** a frame every half second to every 5 seconds, played back
+  at 30 frames a second (15 to 150 times faster). Encoded on the phone
+  straight into a video with no details in it; in Private mode it goes
+  into the vault.
 - **Panorama (beta):** turn slowly and the photos are stitched on the phone.
-  Panorama and Pro camera open from buttons under the camera's settings
+  Panorama, Pro camera and Time-lapse open from buttons under the camera's settings
   (the arrow at the top) or by long-pressing the app icon.
 - **Clean files by default.** A saved photo keeps only its orientation. A
   saved video has its recording time cleared. Two switches under More
