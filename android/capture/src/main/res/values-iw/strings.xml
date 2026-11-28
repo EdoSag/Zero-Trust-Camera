@@ -412,6 +412,15 @@
     <string name="longexp_start">צלם</string>
     <string name="longexp_hold">החזיקו יציב…</string>
     <string name="longexp_failed">לא ניתן היה ליצור את החשיפה הארוכה</string>
+    <string name="slowmo_shortcut">הילוך איטי</string>
+    <string name="slowmo_hint">מתנגן פי %1$d לאט יותר. ללא קול</string>
+    <string name="slowmo_speed">%1$d פריימים בשנייה (פי %2$d לאט יותר)</string>
+    <string name="slowmo_start">הקלטה</string>
+    <string name="slowmo_stop">עצירה</string>
+    <string name="slowmo_progress">צולמו %1$s, מתנגן %2$s</string>
+    <string name="slowmo_too_short">קצר מכדי לשמור</string>
+    <string name="slowmo_failed">לא ניתן היה ליצור את סרטון ההילוך האיטי</string>
+    <string name="slowmo_unsupported">המצלמה בטלפון הזה לא יכולה לצלם בהילוך איטי</string>
     <string name="timelapse_shortcut">הילוך מהיר</string>
     <string name="timelapse_hint">מתנגן מהר פי %1$d. העמידו את הטלפון יציב ולחצו התחל</string>
     <string name="timelapse_every">פריים כל %1$d שניות</string>

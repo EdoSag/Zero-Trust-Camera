@@ -41,8 +41,11 @@ of the [Zero-Trust suite](https://zerotrust.bz).
   the open motion photo format that Google Photos, Fossify Gallery, Immich
   and others play. The frames are kept in memory only, never in the Private
   vault or for photos taken for another app.
+- **Slow motion:** the back camera films at 120 or 240 frames a second (when
+  the phone can) and the clip plays 4 or 8 times slower, with no sound. In
+  Private mode it goes into the vault.
 - **Panorama (beta):** turn slowly and the photos are stitched on the phone.
-  Panorama, Pro camera, Time-lapse and Long exposure open from buttons under the camera's settings
+  Panorama, Pro camera, Time-lapse, Long exposure and Slow motion open from buttons under the camera's settings
   (the arrow at the top) or by long-pressing the app icon.
 - **Clean files by default.** A saved photo keeps only its orientation. A
   saved video has its recording time cleared. Two switches under More
