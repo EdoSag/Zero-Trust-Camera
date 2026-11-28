@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Downloads the small picture model ZT Camera bundles for searching the Private vault by
-# what is in a photo (a dog, the beach, food...), read on the phone. MediaPipe's
-# EfficientNet-Lite0 image classifier (int8, Apache 2.0), trained on ImageNet's 1,000 kinds
-# of things. Its label list is packed inside the model file and copied out next to it. The
-# file must match the SHA-256 in tool/vision_model.sha256.
+# Downloads the small picture models ZT Camera bundles, all run on the phone:
+# - MediaPipe's EfficientNet-Lite0 image classifier (int8, Apache 2.0), trained on ImageNet's
+#   1,000 kinds of things, for searching the Private vault by what is in a photo. Its label
+#   list is packed inside the model file and copied out next to it.
+# - MediaPipe's BlazeFace short-range face detector (float16, Apache 2.0), for blurring faces
+#   before a photo is shared.
+# Each file must match its SHA-256 in tool/vision_model.sha256.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 URL=https://storage.googleapis.com/mediapipe-models/image_classifier/efficientnet_lite0/int8/1/efficientnet_lite0.tflite
@@ -15,7 +17,7 @@ if [ ! -s "$MODEL" ]; then
   mv "$MODEL.part" "$MODEL"
 fi
 sum=$(sha256sum "$MODEL" | cut -d' ' -f1)
-want=$(cut -d' ' -f1 tool/vision_model.sha256)
+want=$(grep -E ' efficientnet_lite0.tflite$' tool/vision_model.sha256 | cut -d' ' -f1)
 if [ "$want" != "$sum" ]; then
   echo "::error::efficientnet_lite0.tflite hash $sum does not match the pinned $want"
   rm -f "$MODEL"
@@ -29,3 +31,18 @@ if [ "$lines" -ne 1000 ]; then
   exit 1
 fi
 echo "efficientnet_lite0.tflite $(stat -c %s "$MODEL") bytes, sha256 $sum, $lines labels"
+
+FACE_URL=https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite
+FACE="$OUT/blaze_face_short_range.tflite"
+if [ ! -s "$FACE" ]; then
+  curl -fsSL --retry 4 -o "$FACE.part" "$FACE_URL"
+  mv "$FACE.part" "$FACE"
+fi
+sum=$(sha256sum "$FACE" | cut -d' ' -f1)
+want=$(grep -E ' blaze_face_short_range.tflite$' tool/vision_model.sha256 | cut -d' ' -f1)
+if [ "$want" != "$sum" ]; then
+  echo "::error::blaze_face_short_range.tflite hash $sum does not match the pinned $want"
+  rm -f "$FACE"
+  exit 1
+fi
+echo "blaze_face_short_range.tflite $(stat -c %s "$FACE") bytes, sha256 $sum"

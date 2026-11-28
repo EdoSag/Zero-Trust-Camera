@@ -274,6 +274,11 @@
     <string name="clean_share_send">Share the clean copy</string>
     <string name="clean_share_to_vault">Keep in Private vault</string>
     <string name="clean_share_working">Cleaning…</string>
+    <string name="clean_share_blur">Blur faces and number plates in photos</string>
+    <plurals name="clean_share_blurred">
+        <item quantity="one">Blurred 1 face or plate</item>
+        <item quantity="other">Blurred %d faces and plates</item>
+    </plurals>
     <string name="clean_share_none">Nothing here could be cleaned. Photos and MP4 videos can.</string>
     <string name="clean_share_skipped">%1$d couldn\'t be cleaned and were left out</string>
     <string name="clean_share_added_to_vault">Added to the Private vault</string>
@@ -392,11 +397,11 @@
     <string name="edit_saturation">Colour</string>
     <string name="edit_warmth">Warmth</string>
     <string name="edit_hide_hint">Drag over faces, number plates or anything else to cover it. Tap a box to remove it.</string>
-    <string name="edit_find_faces">Find faces</string>
-    <string name="edit_faces_none">No faces found. Drag over them by hand.</string>
+    <string name="edit_find_faces">Find faces and plates</string>
+    <string name="edit_faces_none">No faces or number plates found. Drag over them by hand.</string>
     <plurals name="edit_faces_found">
-        <item quantity="one">1 face found</item>
-        <item quantity="other">%d faces found</item>
+        <item quantity="one">Found 1 to hide</item>
+        <item quantity="other">Found %d to hide</item>
     </plurals>
     <string name="edit_saved_vault">Saved as a new photo in the vault. The original is unchanged.</string>
     <string name="edit_saved_gallery">Saved as a new photo in your gallery, with no location or phone details.</string>

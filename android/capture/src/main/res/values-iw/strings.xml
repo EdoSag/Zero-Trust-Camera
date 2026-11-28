@@ -222,6 +222,13 @@
     <string name="clean_share_send">שיתוף העותק הנקי</string>
     <string name="clean_share_to_vault">שמירה בכספת הפרטית</string>
     <string name="clean_share_working">מנקה…</string>
+    <string name="clean_share_blur">טשטוש פנים ולוחיות רישוי בתמונות</string>
+    <plurals name="clean_share_blurred">
+        <item quantity="one">טושטש פריט אחד</item>
+        <item quantity="two">טושטשו %d פריטים</item>
+        <item quantity="many">טושטשו %d פריטים</item>
+        <item quantity="other">טושטשו %d פריטים</item>
+    </plurals>
     <string name="clean_share_none">לא היה כאן משהו שאפשר לנקות. אפשר לנקות תמונות וסרטוני MP4.</string>
     <string name="clean_share_skipped">לא ניתן היה לנקות %1$d, והם לא צורפו</string>
     <string name="clean_share_added_to_vault">נוסף לכספת הפרטית</string>
@@ -342,13 +349,13 @@
     <string name="edit_saturation">צבע</string>
     <string name="edit_warmth">חמימות</string>
     <string name="edit_hide_hint">גוררים מעל פנים, לוחיות רישוי או כל דבר אחר כדי לכסות אותו. הקשה על תיבה מסירה אותה.</string>
-    <string name="edit_find_faces">חיפוש פנים</string>
-    <string name="edit_faces_none">לא נמצאו פנים. אפשר לגרור מעליהן ידנית.</string>
+    <string name="edit_find_faces">חיפוש פנים ולוחיות רישוי</string>
+    <string name="edit_faces_none">לא נמצאו פנים או לוחיות רישוי. אפשר לגרור מעליהן ידנית.</string>
     <plurals name="edit_faces_found">
-        <item quantity="one">נמצא פרצוף אחד</item>
-        <item quantity="two">נמצאו %d פרצופים</item>
-        <item quantity="many">נמצאו %d פרצופים</item>
-        <item quantity="other">נמצאו %d פרצופים</item>
+        <item quantity="one">נמצא פריט אחד להסתרה</item>
+        <item quantity="two">נמצאו %d פריטים להסתרה</item>
+        <item quantity="many">נמצאו %d פריטים להסתרה</item>
+        <item quantity="other">נמצאו %d פריטים להסתרה</item>
     </plurals>
     <string name="edit_saved_vault">נשמר כתמונה חדשה בכספת. המקור לא השתנה.</string>
     <string name="edit_saved_gallery">נשמר כתמונה חדשה בגלריה, בלי מיקום ובלי פרטי הטלפון.</string>

@@ -45,8 +45,15 @@ of the [Zero-Trust suite](https://zerotrust.bz).
   "In your account" opens what was backed up from another phone.
 - **Photo editor:** crop, rotate, adjust (brightness, contrast, colour,
   warmth), draw, and hide faces, number plates or anything else ("Find
-  faces" runs on the phone). It saves a new photo; the original is
-  unchanged.
+  faces and plates" runs on the phone). It saves a new photo; the original
+  is unchanged.
+- **Blur faces and number plates before sharing.** A box in Clean and share
+  (remembered once ticked) covers every face and plate it finds with a
+  mosaic before the copy goes. Faces are found by MediaPipe's BlazeFace
+  model (Apache 2.0, run with LiteRT) over the whole photo and over tiles,
+  so faces further away count too, together with Android's own detector;
+  plates are text Tesseract reads that looks like a plate. If nothing is
+  found, the photo goes as a plain clean copy.
 - **Clean and share.** In every app's share sheet for photos and videos: it
   shares copies with no place, time or phone details instead of the
   originals, or keeps them in the Private vault. A JPEG keeps its pixels
