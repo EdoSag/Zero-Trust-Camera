@@ -283,6 +283,10 @@
     <string name="clean_share_to_vault">Keep in Private vault</string>
     <string name="clean_share_working">Cleaning…</string>
     <string name="clean_share_blur">Blur faces and number plates in photos</string>
+    <plurals name="burst_taken">
+        <item quantity="one">1 photo taken</item>
+        <item quantity="other">%d photos taken</item>
+    </plurals>
     <plurals name="clean_share_blurred">
         <item quantity="one">Blurred 1 face or plate</item>
         <item quantity="other">Blurred %d faces and plates</item>
