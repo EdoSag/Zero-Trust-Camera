@@ -442,6 +442,15 @@
     <string name="private_shot_on">Photos go to the Private vault</string>
     <string name="private_shot_failed">The Private vault couldn\'t be set up, so the camera didn\'t open.</string>
     <!-- ZT Camera: panorama -->
+    <string name="timelapse_shortcut">Time-lapse</string>
+    <string name="timelapse_hint">Plays %1$dx faster. Stand the phone still, then press Start</string>
+    <string name="timelapse_every">A frame every %1$d s</string>
+    <string name="timelapse_every_half">A frame every half second</string>
+    <string name="timelapse_start">Start</string>
+    <string name="timelapse_stop">Stop and save</string>
+    <string name="timelapse_progress">Recording %1$s, video %2$s</string>
+    <string name="timelapse_failed">The time-lapse couldn\'t be made</string>
+    <string name="timelapse_too_short">Too short to keep: record at least a second of video</string>
     <string name="pano_shortcut">Panorama</string>
     <string name="pano_hint_start">Hold the phone upright and press Start</string>
     <string name="pano_hint_sweep">Turn slowly to one side. Keep the phone level.</string>
