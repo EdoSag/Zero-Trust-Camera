@@ -66,15 +66,16 @@ object Ocr {
 
     /**
      * The words in [bitmap] with their boxes, read as scattered text (signs, plates) in English
-     * letters and digits only. Empty when the language files are not in the app. Slow: never on
-     * the main thread.
+     * letters and digits only. Null when the text couldn't be read at all (no language files,
+     * Tesseract failed), so a caller that must not miss text can tell that from "no words".
+     * Slow: never on the main thread.
      */
-    fun words(ctx: Context, bitmap: Bitmap): List<Word> = synchronized(lock) {
-        val root = dataDir(ctx) ?: return emptyList()
-        if (languages(ctx)?.split('+')?.contains("eng") != true) return emptyList()
+    fun words(ctx: Context, bitmap: Bitmap): List<Word>? = synchronized(lock) {
+        val root = dataDir(ctx) ?: return null
+        if (languages(ctx)?.split('+')?.contains("eng") != true) return null
         val tess = TessBaseAPI()
         try {
-            if (!tess.init(root.path, "eng")) return emptyList()
+            if (!tess.init(root.path, "eng")) return null
             tess.pageSegMode = TessBaseAPI.PageSegMode.PSM_SPARSE_TEXT
             tess.setImage(bitmap)
             tess.getUTF8Text() // runs the recognition the iterator walks
@@ -86,7 +87,7 @@ object Ocr {
             }
         } catch (e: Exception) {
             Log.w(TAG, "words", e)
-            emptyList()
+            null
         } finally {
             tess.recycle()
         }
