@@ -18,6 +18,9 @@ of the [Zero-Trust suite](https://zerotrust.bz).
   settings.
 - **Pro camera:** manual ISO, shutter, focus and white balance, with RAW
   (DNG) on phones that support it.
+- **Panorama (beta):** turn slowly and the photos are stitched on the phone.
+  Panorama and Pro camera open from buttons under the camera's settings
+  (the arrow at the top) or by long-pressing the app icon.
 - **Clean files by default.** A saved photo keeps only its orientation. A
   saved video has its recording time cleared. Two switches under More
   settings keep the date and time, or the camera model, for people who want
