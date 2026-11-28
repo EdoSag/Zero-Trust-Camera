@@ -442,6 +442,15 @@
     <string name="private_shot_on">Photos go to the Private vault</string>
     <string name="private_shot_failed">The Private vault couldn\'t be set up, so the camera didn\'t open.</string>
     <!-- ZT Camera: panorama -->
+    <string name="longexp_shortcut">Long exposure</string>
+    <string name="longexp_blend">Blend</string>
+    <string name="longexp_trails">Light trails</string>
+    <string name="longexp_seconds">%1$d s</string>
+    <string name="longexp_hint_blend">Smooths moving water and crowds. Hold still or prop the phone up</string>
+    <string name="longexp_hint_trails">Draws car lights and stars as lines. Best at night, phone propped up</string>
+    <string name="longexp_start">Take</string>
+    <string name="longexp_hold">Hold still…</string>
+    <string name="longexp_failed">The long exposure couldn\'t be made</string>
     <string name="timelapse_shortcut">Time-lapse</string>
     <string name="timelapse_hint">Plays %1$dx faster. Stand the phone still, then press Start</string>
     <string name="timelapse_every">A frame every %1$d s</string>
