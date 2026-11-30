@@ -29,6 +29,8 @@ import dev.sagron.zerotrustcamera.capture.zt.PhotoEditActivity
 import dev.sagron.zerotrustcamera.capture.zt.VaultKeys
 import dev.sagron.zerotrustcamera.capture.zt.VaultLocation
 import dev.sagron.zerotrustcamera.capture.zt.VaultSession
+import dev.sagron.zerotrustcamera.capture.zt.VaultPin
+import dev.sagron.zerotrustcamera.capture.zt.AppIcon
 import dev.sagron.zerotrustcamera.capture.zt.VaultStore
 import dev.sagron.zerotrustcamera.capture.zt.VaultTransfer
 import dev.sagron.zerotrustcamera.capture.zt.VaultVideoActivity
@@ -71,12 +73,19 @@ class VaultChannel(
                 "unlocked" to VaultSession.isUnlocked,
                 "privateMode" to (CamConfig.isPrivateVaultOn(ctx) && VaultKeys.isSetUp(ctx)),
                 "screenLock" to VaultKeys.hasScreenLock(ctx),
+                "waitingForPin" to VaultSession.isWaitingForPin,
+                "decoy" to VaultSession.isDecoy,
+                "pinOn" to VaultPin.isOn(ctx),
             ))
             "setUp" -> VaultKeys.setUp(activity) { r ->
                 if (r == VaultKeys.Result.OK) CamConfig.setPrivateVaultOn(ctx, true)
                 result.success(name(r))
             }
             "unlock" -> VaultKeys.unlock(activity) { r ->
+                if (r == VaultKeys.Result.OK && VaultSession.isWaitingForPin) {
+                    result.success("pin")
+                    return@unlock
+                }
                 if (r == VaultKeys.Result.OK) {
                     io.execute {
                         VaultStore.cleanUp(ctx)
@@ -84,6 +93,43 @@ class VaultChannel(
                     }
                 }
                 result.success(name(r))
+            }
+            // The vault PIN (see VaultPin): which vault opens is decided here.
+            "enterPin" -> background(result) {
+                val answer = VaultPin.enter(ctx, call.argument<String>("pin").orEmpty())
+                if (answer == VaultPin.Answer.MAIN || answer == VaultPin.Answer.DECOY) {
+                    VaultStore.cleanUp(ctx)
+                    VaultTransfer.clearShared(ctx)
+                }
+                // The caller never learns which vault opened.
+                when (answer) {
+                    VaultPin.Answer.MAIN, VaultPin.Answer.DECOY -> "ok"
+                    VaultPin.Answer.WRONG -> "wrong"
+                    VaultPin.Answer.EXPIRED, VaultPin.Answer.LOCKED -> "expired"
+                }
+            }
+            "checkMainPin" -> background(result) {
+                val pin = call.argument<String>("pin").orEmpty()
+                when {
+                    !VaultSession.isUnlocked -> throw IllegalStateException("locked")
+                    VaultSession.isDecoy -> if (VaultPin.isMain(ctx, pin)) "reopen" else "wrong"
+                    VaultPin.isMain(ctx, pin) -> "ok"
+                    else -> "wrong"
+                }
+            }
+            "setPins" -> unlocked(result) { _ ->
+                VaultPin.setPins(ctx, call.argument<String>("main").orEmpty(), call.argument<String>("decoy").orEmpty())
+                null
+            }
+            "turnOffPin" -> unlocked(result) { _ ->
+                VaultPin.turnOff(ctx)
+                null
+            }
+            // A plain launcher icon and name instead of ZT Camera's (see AppIcon).
+            "appIcon" -> result.success(AppIcon.current(ctx))
+            "setAppIcon" -> {
+                AppIcon.set(ctx, call.argument<String>("name").orEmpty())
+                result.success(null)
             }
             "lock" -> {
                 VaultSession.lock()
@@ -356,6 +402,8 @@ class VaultChannel(
                     return
                 }
                 pendingImport = result
+                // Leaving for the picker locks the vault, so which vault this is for is kept now.
+                importIntoDecoy = VaultSession.isDecoy
                 pickMedia()
             }
             "playVideo" -> {
@@ -514,17 +562,20 @@ class VaultChannel(
     }
 
     /** The photo picker's answer (see ZtAppActivity). */
+    private var importIntoDecoy = false
+
     fun onPicked(uris: List<Uri>) {
         val result = pendingImport ?: return
         pendingImport = null
         val ctx = activity.applicationContext
-        val pub = VaultKeys.publicKey(ctx)
+        val decoy = importIntoDecoy
+        val pub = VaultKeys.publicKeyFor(ctx, decoy)
         if (pub == null) {
             result.success(0)
             return
         }
         io.execute {
-            val added = uris.count { VaultTransfer.import(ctx, pub, it) }
+            val added = VaultStore.into(decoy) { uris.count { VaultTransfer.import(ctx, pub, it) } }
             main.post { result.success(added) }
         }
     }
@@ -554,9 +605,12 @@ class VaultChannel(
     }
 
     private fun <T> background(result: MethodChannel.Result, work: () -> T) {
+        // A call made while a vault is open works on that vault to the end, even if the vault is
+        // locked before it runs (locking forgets whether the decoy one was open).
+        val decoy = if (VaultSession.isUnlocked) VaultSession.isDecoy else null
         io.execute {
             try {
-                val value = work()
+                val value = if (decoy == null) work() else VaultStore.into(decoy, work)
                 main.post { result.success(value) }
             } catch (e: Exception) {
                 android.util.Log.w(TAG, "vault call", e)

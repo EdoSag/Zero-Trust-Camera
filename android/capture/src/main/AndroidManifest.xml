@@ -45,6 +45,14 @@
             <action android:name="android.intent.action.SENDTO" />
             <data android:scheme="*" />
         </intent>
+        <!-- ZT Camera: scanned text is handed to an installed translator -->
+        <intent>
+            <action android:name="android.intent.action.TRANSLATE" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT" />
+            <data android:mimeType="text/plain" />
+        </intent>
     </queries>
 
     <application>
@@ -63,12 +71,48 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.DEFAULT"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- ZT Camera: "Scan a document" on long-press of the launcher icon -->
-            <meta-data android:name="android.app.shortcuts" android:resource="@xml/zt_shortcuts" />
 
         </activity>
+
+        <!-- ZT Camera: the launcher icon. One of these three is on at a time (zt/AppIcon.kt):
+             ZT Camera's own, or a plain Calculator or Notes icon and name. -->
+        <activity-alias
+            android:name=".zt.LauncherDefault"
+            android:targetActivity=".ui.activities.MainActivity"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- "Scan a document" and the other shortcuts on long-press of the launcher icon -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/zt_shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".zt.LauncherCalculator"
+            android:targetActivity=".ui.activities.MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/zt_icon_calculator"
+            android:label="@string/app_icon_calculator">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name=".zt.LauncherNotes"
+            android:targetActivity=".ui.activities.MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/zt_icon_notes"
+            android:label="@string/app_icon_notes">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
 
         <!-- Helps in supporting double-tap power button (in non-secure/unlocked phone state) -->
         <activity-alias
@@ -260,6 +304,30 @@
 
         <activity
             android:name=".zt.ProCameraActivity"
+            android:theme="@style/Theme.App"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|smallestScreenSize"
+            android:exported="false"
+            tools:ignore="DiscouragedApi,LockedOrientationActivity" />
+
+        <activity
+            android:name=".zt.LongExposureActivity"
+            android:theme="@style/Theme.App"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|smallestScreenSize"
+            android:exported="false"
+            tools:ignore="DiscouragedApi,LockedOrientationActivity" />
+
+        <activity
+            android:name=".zt.SlowMotionActivity"
+            android:theme="@style/Theme.App"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|smallestScreenSize"
+            android:exported="false"
+            tools:ignore="DiscouragedApi,LockedOrientationActivity" />
+
+        <activity
+            android:name=".zt.TimeLapseActivity"
             android:theme="@style/Theme.App"
             android:screenOrientation="portrait"
             android:configChanges="orientation|keyboardHidden|screenSize|screenLayout|smallestScreenSize"

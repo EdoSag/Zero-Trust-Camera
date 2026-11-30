@@ -492,6 +492,11 @@ open class MainActivity : ZtBaseActivity(),
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
             prefetchLastFrame()
         }
+        // ZT Camera: a burst ends when the finger lifts, which the shutter itself may not hear:
+        // it is disabled while each photo is taken, and a disabled view gets no touches.
+        if (burstHeld && (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL)) {
+            endBurst()
+        }
         return super.dispatchTouchEvent(ev)
     }
 
@@ -718,6 +723,63 @@ open class MainActivity : ZtBaseActivity(),
         return super.onKeyDown(keyCode, event)
     }
 
+    // ZT Camera: hold up a hand or clap to take a photo. Only in the plain camera: not on the lock
+    // screen, nor for a photo another app asked for, nor in the private shot.
+    private val handsFree by lazy {
+        dev.sagron.zerotrustcamera.capture.zt.HandsFreeShutter(applicationContext) { kind ->
+            onHandsFree(kind)
+        }
+    }
+    private var handsFreeResumed = false
+
+    fun refreshHandsFree() {
+        if (!handsFreeResumed || javaClass != MainActivity::class.java) return
+        val photo = !camConfig.isVideoMode && !camConfig.isQRMode
+        val hand = photo && camConfig.handShutter
+        val clap = photo && camConfig.clapShutter
+        if (hand || clap) handsFree.start(previewView, hand, clap) else handsFree.stop()
+        if (photo && camConfig.motionPhotos) motionPhotos.start(previewView) else motionPhotos.stop()
+    }
+
+    // ZT Camera: motion photos (see MotionPhotoRecorder)
+    private val motionPhotos by lazy { dev.sagron.zerotrustcamera.capture.zt.MotionPhotoRecorder(applicationContext) }
+
+    fun motionSnap(): dev.sagron.zerotrustcamera.capture.zt.MotionPhotoRecorder.Clip? =
+        if (javaClass == MainActivity::class.java && handsFreeResumed) motionPhotos.snap() else null
+
+    private fun onHandsFree(kind: Int) {
+        if (!handsFreeResumed || camConfig.isVideoMode || camConfig.isQRMode) return
+        if (videoCapturer.isRecording || cdTimer.isRunning || !captureButton.isEnabled) return
+        if (kind == dev.sagron.zerotrustcamera.capture.zt.HandsFreeShutter.HAND) {
+            cdTimer.startTimer(3)
+        } else {
+            captureButton.performClick()
+        }
+    }
+
+    // ZT Camera: burst
+    private var burstHeld = false
+    private var burstCount = 0
+
+    fun onBurstShotTaken() {
+        if (!burstHeld) return
+        if (burstCount >= MAX_BURST) {
+            endBurst()
+            return
+        }
+        burstCount++
+        handler.post { if (burstHeld) imageCapturer.takePicture() }
+    }
+
+    fun endBurst() {
+        if (!burstHeld) return
+        burstHeld = false
+        if (burstCount > 1) {
+            showMessage(resources.getQuantityString(R.plurals.burst_taken, burstCount, burstCount))
+        }
+        burstCount = 0
+    }
+
     override fun onResume() {
         super.onResume()
         resumeOrientationSensor()
@@ -747,6 +809,13 @@ open class MainActivity : ZtBaseActivity(),
         if (camConfig.requireLocation) {
             requestLocation()
         }
+        // ZT Camera: hands-free shutter, when turned on under More settings.
+        handsFreeResumed = true
+        refreshHandsFree()
+
+        // ZT Camera: histogram and focus peaking, when turned on under More settings.
+        binding.viewfinderAids.show(previewView, camConfig.histogram, camConfig.focusPeaking)
+
         // ZT Camera: the place of Private vault items, when that was turned on in the vault.
         if (savesToVault) dev.sagron.zerotrustcamera.capture.zt.VaultLocation.start(this)
 
@@ -787,6 +856,11 @@ open class MainActivity : ZtBaseActivity(),
             application.dropLocationUpdates()
         }
         dev.sagron.zerotrustcamera.capture.zt.VaultLocation.stop(this)
+        binding.viewfinderAids.stop()
+        endBurst()
+        handsFreeResumed = false
+        handsFree.stop()
+        motionPhotos.stop()
         lastFrame = null
         framePrefetchedAt = 0
     }
@@ -927,6 +1001,18 @@ open class MainActivity : ZtBaseActivity(),
         }
 
         captureButton = binding.captureButton
+        // ZT Camera: hold the shutter in photo mode for a burst, as many photos as the camera can
+        // take one after another (up to MAX_BURST) until it is let go.
+        captureButton.setOnLongClickListener {
+            if (camConfig.isVideoMode || camConfig.isQRMode || camConfig.isInCaptureMode ||
+                cdTimer.isRunning || imageCapturer.isTakingPicture || videoCapturer.isRecording
+            ) return@setOnLongClickListener false
+            burstHeld = true
+            burstCount = 1
+            imageCapturer.takePicture()
+            true
+        }
+
         captureButton.setOnClickListener {
             resetAutoSleep()
 
@@ -1471,6 +1557,7 @@ open class MainActivity : ZtBaseActivity(),
 
     companion object {
         private const val TAG = "GOCam"
+        private const val MAX_BURST = 20
         private const val autoCenterFocusDuration = 2000L
         private val hexArray = "0123456789ABCDEF".toCharArray()
 

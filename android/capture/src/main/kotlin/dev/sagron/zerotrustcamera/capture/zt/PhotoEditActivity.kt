@@ -359,7 +359,8 @@ class PhotoEditActivity : ZtBaseActivity() {
 
     private fun findFaces() {
         val shown = editView.bitmap ?: return
-        work({ PhotoEdit.findFaces(shown) }) { faces ->
+        // Faces (the picture model and Android's detector) and number plates, on the phone.
+        work({ Redact.find(applicationContext, shown).all }) { faces ->
             if (faces.isEmpty()) {
                 Toast.makeText(this, R.string.edit_faces_none, Toast.LENGTH_LONG).show()
             } else {
@@ -382,6 +383,8 @@ class PhotoEditActivity : ZtBaseActivity() {
         val ctx = applicationContext
         val src = source
         val when_ = if (takenAt > 0) takenAt else System.currentTimeMillis()
+        // The vault open now gets the copy, even if leaving the editor locks it mid-save.
+        val decoy = VaultSession.isDecoy
         work({
             val out = PhotoEdit.render(big, steps)
             val jpeg = ByteArrayOutputStream().use { bos ->
@@ -391,7 +394,7 @@ class PhotoEditActivity : ZtBaseActivity() {
             out.recycle()
             try {
                 when (src) {
-                    Source.VAULT -> {
+                    Source.VAULT -> VaultStore.into(decoy) {
                         val pub = VaultKeys.publicKey(ctx) ?: throw IllegalStateException("no vault")
                         VaultStore.savePhoto(ctx, pub, jpeg, when_)
                         null

@@ -99,6 +99,7 @@ class ImageCapturer(val mActivity: MainActivity) {
 
         val imageCapture = camConfig.imageCapture!!
 
+        val vaultKey = camConfig.vaultKeyForCapture()
         val imageSaver = ImageSaver(
             this,
             mActivity.applicationContext,
@@ -109,9 +110,11 @@ class ImageCapturer(val mActivity: MainActivity) {
             // A photo taken for another app (capture mode) keeps nothing
             if (camConfig.isInCaptureMode) MetadataPolicy.NOTHING
             else MetadataPolicy(camConfig.keepDateTime, camConfig.keepCameraModel),
-            vaultKey = camConfig.vaultKeyForCapture(),
+            vaultKey = vaultKey,
             targetThumbnailWidth = preview.width,
             targetThumbnailHeight = preview.height,
+            // Not for the vault, nor for a photo another app asked for
+            motionClip = if (vaultKey == null && !camConfig.isInCaptureMode) mActivity.motionSnap() else null,
         )
 
         currentImageSaver = imageSaver
@@ -132,6 +135,8 @@ class ImageCapturer(val mActivity: MainActivity) {
     fun onCaptureSuccess() {
         unfadeCaptureButton()
         currentImageSaver = null
+        // ZT Camera: the next photo of a burst, while the shutter is still held.
+        mActivity.onBurstShotTaken()
 
         camConfig.mPlayer.playShutterSound()
         camConfig.snapPreview()
@@ -168,6 +173,7 @@ class ImageCapturer(val mActivity: MainActivity) {
 
     fun onCaptureError(exception: ImageCaptureException) {
         Log.e(TAG, "onCaptureError", exception)
+        mActivity.endBurst()
 
         unfadeCaptureButton()
         currentImageSaver = null

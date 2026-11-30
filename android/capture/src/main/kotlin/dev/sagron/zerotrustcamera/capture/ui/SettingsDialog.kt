@@ -6,6 +6,7 @@ import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Dialog
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Rect
@@ -46,6 +47,10 @@ import dev.sagron.zerotrustcamera.capture.R
 import dev.sagron.zerotrustcamera.capture.databinding.SettingsBinding
 import dev.sagron.zerotrustcamera.capture.ui.activities.MainActivity
 import dev.sagron.zerotrustcamera.capture.ui.activities.MoreSettings
+import dev.sagron.zerotrustcamera.capture.zt.PanoramaActivity
+import dev.sagron.zerotrustcamera.capture.zt.LongExposureActivity
+import dev.sagron.zerotrustcamera.capture.zt.ProCameraActivity
+import dev.sagron.zerotrustcamera.capture.zt.TimeLapseActivity
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.radiobutton.MaterialRadioButton
@@ -94,6 +99,10 @@ class SettingsDialog(val mActivity: MainActivity, themedContext: Context) :
     private val sizedForRegion = Rect()
 
     private var moreSettingsButton: View
+    // ZT Camera: Panorama and Pro, beside More settings. Only in the plain camera: not on the lock
+    // screen, nor when another app asked for a photo or video, nor in the private shot.
+    private val cameraButtons: View
+    private val showCameraButtons get() = mActivity.javaClass == MainActivity::class.java
 
     private val tabSelectedColor =
         MaterialColors.getColor(binding.root, androidx.appcompat.R.attr.colorPrimary)
@@ -124,6 +133,13 @@ class SettingsDialog(val mActivity: MainActivity, themedContext: Context) :
                 mActivity.showMessage(getString(R.string.more_settings_unavailable_during_recording))
             }
         }
+
+        cameraButtons = binding.ztCameraButtons
+        binding.openPanorama.setOnClickListener { openCamera(PanoramaActivity::class.java) }
+        binding.openProCamera.setOnClickListener { openCamera(ProCameraActivity::class.java) }
+        binding.openTimeLapse.setOnClickListener { openCamera(TimeLapseActivity::class.java) }
+        binding.openLongExposure.setOnClickListener { openCamera(LongExposureActivity::class.java) }
+        binding.openSlowMotion.setOnClickListener { openCamera(dev.sagron.zerotrustcamera.capture.zt.SlowMotionActivity::class.java) }
 
         window?.setBackgroundDrawableResource(android.R.color.transparent)
         window?.setDimAmount(0f)
@@ -457,6 +473,15 @@ class SettingsDialog(val mActivity: MainActivity, themedContext: Context) :
         return false
     }
 
+    private fun openCamera(activity: Class<*>) {
+        if (mActivity.videoCapturer.isRecording) {
+            mActivity.showMessage(getString(R.string.more_settings_unavailable_during_recording))
+            return
+        }
+        dismiss()
+        mActivity.startActivity(Intent(mActivity, activity))
+    }
+
     private fun resize() {
         mScrollViewContent.viewTreeObserver.addOnGlobalLayoutListener(object :
             ViewTreeObserver.OnGlobalLayoutListener {
@@ -711,6 +736,7 @@ class SettingsDialog(val mActivity: MainActivity, themedContext: Context) :
 
             override fun onAnimationEnd(p0: Animation?) {
                 moreSettingsButton.visibility = View.VISIBLE
+                if (showCameraButtons) cameraButtons.visibility = View.VISIBLE
             }
 
             override fun onAnimationRepeat(p0: Animation?) {}
@@ -736,6 +762,7 @@ class SettingsDialog(val mActivity: MainActivity, themedContext: Context) :
 
                 override fun onAnimationStart(p0: Animation?) {
                     moreSettingsButton.visibility = View.INVISIBLE
+                    cameraButtons.visibility = View.INVISIBLE
                 }
 
                 override fun onAnimationEnd(p0: Animation?) {

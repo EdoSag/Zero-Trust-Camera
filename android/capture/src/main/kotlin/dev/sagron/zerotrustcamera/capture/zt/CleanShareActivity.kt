@@ -26,6 +26,12 @@ class CleanShareActivity : ZtBaseActivity() {
     private val io = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
+    /** Whether faces and number plates in photos are blurred in the copies. Remembered. */
+    @Volatile
+    private var blur = false
+    @Volatile
+    private var blurred = 0
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Rotation doesn't recreate this screen (see the manifest). If Android recreates it anyway
@@ -40,11 +46,28 @@ class CleanShareActivity : ZtBaseActivity() {
             finish()
             return
         }
+        val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
+        blur = prefs.getBoolean(KEY_BLUR, false)
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.clean_share_title)
             .setMessage(R.string.clean_share_message)
             .setPositiveButton(R.string.clean_share_send) { _, _ -> clean(uris) }
             .setOnCancelListener { finish() }
+        if (uris.any { contentResolver.getType(it)?.startsWith("image/") == true }) {
+            val pad = (resources.displayMetrics.density * 20).toInt()
+            val box = android.widget.CheckBox(this).apply {
+                setText(R.string.clean_share_blur)
+                isChecked = blur
+                setOnCheckedChangeListener { _, on ->
+                    blur = on
+                    prefs.edit().putBoolean(KEY_BLUR, on).apply()
+                }
+            }
+            dialog.setView(android.widget.FrameLayout(this).apply {
+                setPadding(pad, pad / 2, pad, 0)
+                addView(box)
+            })
+        }
         if (VaultKeys.isSetUp(this)) {
             dialog.setNeutralButton(R.string.clean_share_to_vault) { _, _ -> keep(uris) }
         }
@@ -73,7 +96,13 @@ class CleanShareActivity : ZtBaseActivity() {
             // Copies from earlier shares are wiped once the app they went to has had time to read them.
             VaultTransfer.clearShared(ctx, olderThanMs = 60 * 60 * 1000L)
             val done = uris.mapNotNull { cleanOne(it) }
-            main.post { share(done, uris.size - done.size) }
+            main.post {
+                if (blurred > 0) {
+                    Toast.makeText(ctx, resources.getQuantityString(R.plurals.clean_share_blurred, blurred, blurred),
+                        Toast.LENGTH_SHORT).show()
+                }
+                share(done, uris.size - done.size)
+            }
         }
     }
 
@@ -83,14 +112,8 @@ class CleanShareActivity : ZtBaseActivity() {
         val base = File(VaultTransfer.shareDir(this), "ZT_" + VaultTransfer.randomName())
         return try {
             when {
-                mime.startsWith("image/") -> {
-                    val bytes = resolver.openInputStream(uri)!!.use { it.readBytes() }
-                    try {
-                        MediaCleaner.cleanImage(bytes, mime, base)
-                    } finally {
-                        bytes.fill(0)
-                    }
-                }
+                mime.startsWith("image/") && blur -> blurredCopy(uri, base) ?: cleanImage(uri, mime, base)
+                mime.startsWith("image/") -> cleanImage(uri, mime, base)
                 mime in MediaCleaner.VIDEO_TYPES -> {
                     val out = File(base.path + "." + MediaCleaner.videoExtension(mime))
                     try {
@@ -107,6 +130,60 @@ class CleanShareActivity : ZtBaseActivity() {
         } catch (e: Exception) {
             Log.w(TAG, "clean", e)
             null
+        } catch (e: OutOfMemoryError) {
+            // Left out rather than crashing the share.
+            Log.w(TAG, "clean", e)
+            null
+        }
+    }
+
+    private fun cleanImage(uri: Uri, mime: String, base: File): Pair<File, String> {
+        val bytes = contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+        try {
+            return MediaCleaner.cleanImage(bytes, mime, base)
+        } finally {
+            bytes.fill(0)
+        }
+    }
+
+    /**
+     * A copy with faces and number plates under a mosaic, redrawn as a JPEG (so it carries no
+     * details at all). Null when nothing was found: the photo then goes as a plain clean copy,
+     * pixels unchanged. Throws when a detector could not run, so the photo is left out rather
+     * than shared without the blur that was asked for. Decoded at most [MAX_BLUR_SIDE] pixels on
+     * its longer side, so a 50-megapixel photo can't run the app out of memory.
+     */
+    private fun blurredCopy(uri: Uri, base: File): Pair<File, String>? {
+        val photo = android.graphics.ImageDecoder.decodeBitmap(
+            android.graphics.ImageDecoder.createSource(contentResolver, uri)
+        ) { d, info, _ ->
+            d.allocator = android.graphics.ImageDecoder.ALLOCATOR_SOFTWARE
+            val w = info.size.width
+            val h = info.size.height
+            val long = maxOf(w, h)
+            if (long > MAX_BLUR_SIDE) {
+                d.setTargetSize(
+                    maxOf(1, (w.toLong() * MAX_BLUR_SIDE / long).toInt()),
+                    maxOf(1, (h.toLong() * MAX_BLUR_SIDE / long).toInt()),
+                )
+            }
+        }
+        try {
+            val found = Redact.find(this, photo)
+            check(found.complete) { "a face or plate detector could not run" }
+            val boxes = found.all
+            if (boxes.isEmpty()) return null
+            val out = Redact.blur(photo, boxes)
+            val file = File(base.path + ".jpg")
+            try {
+                FileOutputStream(file).use { out.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, it) }
+            } finally {
+                out.recycle()
+            }
+            blurred += boxes.size
+            return file to "image/jpeg"
+        } finally {
+            photo.recycle()
         }
     }
 
@@ -167,5 +244,8 @@ class CleanShareActivity : ZtBaseActivity() {
 
     private companion object {
         const val TAG = "CleanShare"
+        const val PREFS = "zt_clean_share"
+        const val KEY_BLUR = "blur_faces_plates"
+        const val MAX_BLUR_SIDE = 4096
     }
 }
