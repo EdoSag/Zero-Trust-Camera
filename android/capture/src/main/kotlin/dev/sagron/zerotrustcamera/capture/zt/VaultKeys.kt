@@ -327,6 +327,14 @@ object VaultSession {
     /** The private key, or IllegalStateException while locked. */
     fun privateKey(): ByteArray = key ?: throw IllegalStateException("vault locked")
 
+    /**
+     * A copy of the open MAIN vault's key, or null while locked or in the decoy vault. The
+     * caller wipes it. A copy, so a lock meanwhile (which wipes the live key) can't turn it
+     * into zeros halfway through a slow job.
+     */
+    @Synchronized
+    fun mainKeyCopy(): ByteArray? = if (isDecoy) null else key?.copyOf()
+
     @Synchronized
     fun lock() {
         key?.fill(0)
