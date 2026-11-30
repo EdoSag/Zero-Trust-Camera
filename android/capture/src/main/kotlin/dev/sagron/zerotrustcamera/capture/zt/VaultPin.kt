@@ -80,26 +80,32 @@ object VaultPin {
     fun setPins(ctx: Context, mainPin: String, decoyPin: String) {
         check(VaultSession.isUnlocked && !VaultSession.isDecoy) { "main vault not open" }
         require(VaultPinMath.isValid(mainPin) && VaultPinMath.isValid(decoyPin) && mainPin != decoyPin)
-        val main = VaultSession.privateKey()
-        val p = prefs(ctx)
-        val edit = p.edit()
-        if (!p.contains(DECOY_SEALED) || !p.contains(DECOY_PUB)) {
-            val pair = MediaVault.newKeyPair()
-            try {
-                edit.putString(DECOY_PUB, b64(pair[1]))
-                    .putString(DECOY_SEALED, b64(VaultPinMath.sealDecoyKey(main, pair[0])))
-            } finally {
-                pair[0].fill(0)
+        // A copy taken under the session lock: locking the vault meanwhile wipes the live key,
+        // and sealing the decoy key with a half-wiped one would lose the decoy vault for good.
+        val main = VaultSession.mainKeyCopy() ?: throw IllegalStateException("main vault not open")
+        try {
+            val p = prefs(ctx)
+            val edit = p.edit()
+            if (!p.contains(DECOY_SEALED) || !p.contains(DECOY_PUB)) {
+                val pair = MediaVault.newKeyPair()
+                try {
+                    edit.putString(DECOY_PUB, b64(pair[1]))
+                        .putString(DECOY_SEALED, b64(VaultPinMath.sealDecoyKey(main, pair[0])))
+                } finally {
+                    pair[0].fill(0)
+                }
+                decoyDir(ctx).mkdirs()
             }
-            decoyDir(ctx).mkdirs()
+            val mainSalt = VaultPinMath.newSalt()
+            val decoySalt = VaultPinMath.newSalt()
+            edit.putString(MAIN_SALT, b64(mainSalt))
+                .putString(MAIN_HASH, b64(VaultPinMath.hash(mainPin, mainSalt, VaultPinMath.ITERATIONS)))
+                .putString(DECOY_SALT, b64(decoySalt))
+                .putString(DECOY_HASH, b64(VaultPinMath.hash(decoyPin, decoySalt, VaultPinMath.ITERATIONS)))
+                .commit()
+        } finally {
+            main.fill(0)
         }
-        val mainSalt = VaultPinMath.newSalt()
-        val decoySalt = VaultPinMath.newSalt()
-        edit.putString(MAIN_SALT, b64(mainSalt))
-            .putString(MAIN_HASH, b64(VaultPinMath.hash(mainPin, mainSalt, VaultPinMath.ITERATIONS)))
-            .putString(DECOY_SALT, b64(decoySalt))
-            .putString(DECOY_HASH, b64(VaultPinMath.hash(decoyPin, decoySalt, VaultPinMath.ITERATIONS)))
-            .commit()
     }
 
     /** Turns the PIN off from the open main vault: the decoy vault and everything in it go. */
