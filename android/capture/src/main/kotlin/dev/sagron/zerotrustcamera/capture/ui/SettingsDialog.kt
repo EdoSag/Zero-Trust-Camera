@@ -494,8 +494,14 @@ class SettingsDialog(val mActivity: MainActivity, themedContext: Context) :
                     mActivity.resources.getDimensionPixelSize(R.dimen.settings_dialog_horizontal_margin)
                 val moreSettingsButtonTopPadding =
                     (8 * mActivity.resources.displayMetrics.density).toInt()
+                // The camera-mode row sits under More settings, so it has to fit in the region too.
+                val cameraButtonsHeight = if (cameraButtons.visibility == View.VISIBLE) {
+                    cameraButtons.height + moreSettingsButtonTopPadding
+                } else {
+                    0
+                }
                 val totalDialogHeight = moreSettingsButton.height + moreSettingsButtonTopPadding +
-                        dialog.height
+                        cameraButtonsHeight + dialog.height
                 val availableWidth = dialog.width - (settingsDialogHorizontalMargin * 4)
                 val regionHeight = previewRegion()?.height() ?: binding.root.measuredHeight
                 val availableHeight = availableWidth.coerceAtMost(regionHeight) -

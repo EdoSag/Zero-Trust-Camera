@@ -1151,6 +1151,12 @@ open class MainActivity : ZtBaseActivity(),
             zoomBarPanel.setPadding(0, 0, 0, insets.bottom)
             exposureBarPanel.setPadding(0, 0, 0, insets.bottom)
             bottomNavigationBarPadding = insets.bottom
+            if (::gearButton.isInitialized) {
+                gearButton.layoutParams =
+                    (gearButton.layoutParams as ViewGroup.MarginLayoutParams).also {
+                        it.bottomMargin = it.bottomMargin.coerceAtLeast(insets.bottom)
+                    }
+            }
 
             if (insets.top != 0 && !isInsetSet) {
                 mainFrame.layoutParams =
@@ -1311,10 +1317,27 @@ open class MainActivity : ZtBaseActivity(),
                             it
                         }
 
+                    alignGearWithTabs()
+
                     return true
                 }
 
             })
+    }
+
+    /** Keeps the gear level with the mode strip, and so above the navigation bar like the strip. */
+    private fun alignGearWithTabs() {
+        if (!::gearButton.isInitialized) return
+        val tabsBottom = (tabLayout.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin
+        val gearHeight = if (gearButton.height > 0) {
+            gearButton.height
+        } else {
+            (48 * resources.displayMetrics.density).toInt()
+        }
+        val offset = ((tabLayout.height - gearHeight) / 2).coerceAtLeast(0)
+        gearButton.layoutParams = (gearButton.layoutParams as ViewGroup.MarginLayoutParams).also {
+            it.bottomMargin = tabsBottom + offset
+        }
     }
 
     fun finalizeMode(tab: TabLayout.Tab? = null) {
