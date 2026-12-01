@@ -503,7 +503,26 @@
             app:tabSelectedTextColor="?attr/colorOnPrimary"
             android:background="@android:color/transparent"
             android:layout_marginTop="12dp"
-            android:layout_marginBottom="4dp" />
+            android:layout_marginBottom="4dp"
+            android:layout_marginStart="52dp"
+            android:layout_marginEnd="52dp" />
+
+        <!-- ZT Camera: a gear at the bottom right that opens the settings and the other modes
+             (Panorama, Pro, Time-lapse...), easier to find than the arrow at the top. -->
+        <ImageButton
+            android:id="@+id/zt_gear_button"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_alignParentBottom="true"
+            android:layout_alignParentEnd="true"
+            android:layout_marginEnd="4dp"
+            android:padding="12dp"
+            android:scaleType="fitCenter"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:src="@drawable/ic_zt_gear"
+            android:visibility="gone"
+            tools:visibility="visible"
+            android:contentDescription="@string/zt_settings_and_modes" />
 
         <FrameLayout
             android:layout_height="26dp"

@@ -431,6 +431,7 @@
     <string name="timelapse_failed">לא ניתן היה ליצור את ההילוך המהיר</string>
     <string name="timelapse_too_short">קצר מדי לשמירה: הקליטו לפחות שנייה של וידאו</string>
     <string name="pano_shortcut">פנורמה</string>
+    <string name="zt_settings_and_modes">הגדרות ומצבים נוספים</string>
     <string name="pano_hint_start">מחזיקים את הטלפון זקוף ולוחצים על התחלה</string>
     <string name="pano_hint_sweep">מסתובבים לאט לצד אחד. שומרים על הטלפון ישר.</string>
     <string name="pano_start">התחלה</string>

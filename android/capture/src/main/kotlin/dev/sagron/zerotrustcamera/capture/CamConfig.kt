@@ -2443,6 +2443,7 @@ class CamConfig(private val mActivity: MainActivity) {
 
         // ZT Camera: the hands-free shutter takes photos only, so it rests in Video and QR.
         mActivity.refreshHandsFree()
+        mActivity.refreshGear()
 
         // A mode can change with no touch involved, so the strip follows the camera and not the
         // other way round - currentMode, because an extension that fails to bind falls back to

@@ -401,17 +401,18 @@
 
         </LinearLayout>
 
-        <!-- ZT Camera: the other cameras, so they can be found without the launcher shortcuts. -->
-        <!-- Scrolls sideways when the buttons don't fit next to More settings. -->
+        <!-- ZT Camera: the other cameras, on their own row under More settings so they are easy
+             to see. Scrolls sideways when they don't all fit. -->
         <HorizontalScrollView
             android:id="@+id/zt_camera_buttons"
             android:visibility="invisible"
             android:layout_height="wrap_content"
             android:layout_width="wrap_content"
-            android:layout_below="@id/settings_dialog"
+            android:layout_below="@+id/more_settings"
             android:layout_alignParentStart="true"
-            android:layout_toStartOf="@+id/more_settings"
+            android:layout_alignParentEnd="true"
             android:layout_marginStart="@dimen/settings_dialog_horizontal_margin"
+            android:layout_marginEnd="@dimen/settings_dialog_horizontal_margin"
             android:layout_marginTop="8dp"
             android:scrollbars="none">
 
@@ -480,6 +481,18 @@
                     android:paddingVertical="10dp"
                     android:maxLines="1"
                     android:text="@string/slowmo_shortcut"/>
+
+                <TextView
+                    android:id="@+id/open_doc_scan"
+                    android:layout_height="wrap_content"
+                    android:layout_width="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/settings_bg"
+                    android:foreground="@drawable/more_settings_bg"
+                    android:paddingHorizontal="18dp"
+                    android:paddingVertical="10dp"
+                    android:maxLines="1"
+                    android:text="@string/doc_shortcut"/>
 
             </LinearLayout>
 

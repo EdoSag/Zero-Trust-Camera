@@ -475,6 +475,7 @@
     <string name="timelapse_failed">The time-lapse couldn\'t be made</string>
     <string name="timelapse_too_short">Too short to keep: record at least a second of video</string>
     <string name="pano_shortcut">Panorama</string>
+    <string name="zt_settings_and_modes">Settings and more modes</string>
     <string name="pano_hint_start">Hold the phone upright and press Start</string>
     <string name="pano_hint_sweep">Turn slowly to one side. Keep the phone level.</string>
     <string name="pano_start">Start</string>

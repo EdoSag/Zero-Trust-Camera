@@ -140,12 +140,13 @@ class SettingsDialog(val mActivity: MainActivity, themedContext: Context) :
         binding.openTimeLapse.setOnClickListener { openCamera(TimeLapseActivity::class.java) }
         binding.openLongExposure.setOnClickListener { openCamera(LongExposureActivity::class.java) }
         binding.openSlowMotion.setOnClickListener { openCamera(dev.sagron.zerotrustcamera.capture.zt.SlowMotionActivity::class.java) }
+        binding.openDocScan.setOnClickListener { openCamera(dev.sagron.zerotrustcamera.capture.zt.DocScanActivity::class.java) }
 
         window?.setBackgroundDrawableResource(android.R.color.transparent)
         window?.setDimAmount(0f)
 
         setOnDismissListener {
-            mActivity.settingsIcon.visibility = View.VISIBLE
+            mActivity.setSettingsIconVisibility(View.VISIBLE)
         }
 
         val background: View = binding.background
@@ -890,7 +891,7 @@ class SettingsDialog(val mActivity: MainActivity, themedContext: Context) :
 
         updateGridToggleUI()
 
-        mActivity.settingsIcon.visibility = View.INVISIBLE
+        mActivity.setSettingsIconVisibility(View.INVISIBLE)
         super.show()
         backCallback.isEnabled = true
 
