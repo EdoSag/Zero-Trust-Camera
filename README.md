@@ -45,8 +45,9 @@ of the [Zero-Trust suite](https://zerotrust.bz).
   the phone can) and the clip plays 4 or 8 times slower, with no sound. In
   Private mode it goes into the vault.
 - **Panorama (beta):** turn slowly and the photos are stitched on the phone.
-  Panorama, Pro camera, Time-lapse, Long exposure and Slow motion open from buttons under the camera's settings
-  (the arrow at the top) or by long-pressing the app icon.
+  Panorama, Pro camera, Time-lapse, Long exposure, Slow motion and the
+  document scanner open from the gear at the bottom right of the camera (or
+  the arrow at the top), or by long-pressing the app icon.
 - **Clean files by default.** A saved photo keeps only its orientation. A
   saved video has its recording time cleared. Two switches under More
   settings keep the date and time, or the camera model, for people who want

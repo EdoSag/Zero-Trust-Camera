@@ -196,6 +196,23 @@ open class MainActivity : ZtBaseActivity(),
     lateinit var threeButtons: LinearLayout
 
     lateinit var settingsIcon: ImageView
+    private lateinit var gearButton: View
+
+    fun setSettingsIconVisibility(visibility: Int) {
+        settingsIcon.visibility = visibility
+        refreshGear()
+    }
+
+    /** The gear follows the arrow, except in QR mode, which has no settings panel. */
+    fun refreshGear() {
+        if (!::gearButton.isInitialized) return
+        gearButton.visibility = if (camConfig.isQRMode) View.GONE else settingsIcon.visibility
+    }
+
+    fun setSettingsIconEnabled(enabled: Boolean) {
+        settingsIcon.isEnabled = enabled
+        if (::gearButton.isInitialized) gearButton.isEnabled = enabled
+    }
 
     private lateinit var exposurePlusIcon: ImageView
     private lateinit var exposureNegIcon: ImageView
@@ -381,8 +398,8 @@ open class MainActivity : ZtBaseActivity(),
         // would leave a bar down the side of the preview until the new camera streams.
         mainOverlay.scaleType = ImageView.ScaleType.CENTER_CROP
         setBlurBitmapCompat(mainOverlay, lastFrame)
-        settingsIcon.visibility = View.INVISIBLE
-        settingsIcon.isEnabled = false
+        setSettingsIconVisibility(View.INVISIBLE)
+        setSettingsIconEnabled(false)
         mainOverlay.visibility = View.VISIBLE
     }
 
@@ -396,10 +413,10 @@ open class MainActivity : ZtBaseActivity(),
 
         previewGrid.visibility = View.VISIBLE
         if (!settingsDialog.isShowing) {
-            settingsIcon.visibility = View.VISIBLE
+            setSettingsIconVisibility(View.VISIBLE)
         }
 
-        settingsIcon.isEnabled = true
+        setSettingsIconEnabled(true)
     }
 
     fun updateLastFrame() {
@@ -1066,6 +1083,10 @@ open class MainActivity : ZtBaseActivity(),
             if (!camConfig.isQRMode)
                 settingsDialog.show()
         }
+        // ZT Camera: the gear at the bottom right opens the same panel, and shows when the arrow does.
+        gearButton = binding.ztGearButton
+        gearButton.setOnClickListener { if (settingsIcon.isEnabled) settingsIcon.performClick() }
+        refreshGear()
 
         settingsIcon.viewTreeObserver.addOnGlobalLayoutListener(
             object : ViewTreeObserver.OnGlobalLayoutListener {
@@ -1130,6 +1151,12 @@ open class MainActivity : ZtBaseActivity(),
             zoomBarPanel.setPadding(0, 0, 0, insets.bottom)
             exposureBarPanel.setPadding(0, 0, 0, insets.bottom)
             bottomNavigationBarPadding = insets.bottom
+            if (::gearButton.isInitialized) {
+                gearButton.layoutParams =
+                    (gearButton.layoutParams as ViewGroup.MarginLayoutParams).also {
+                        it.bottomMargin = it.bottomMargin.coerceAtLeast(insets.bottom)
+                    }
+            }
 
             if (insets.top != 0 && !isInsetSet) {
                 mainFrame.layoutParams =
@@ -1290,10 +1317,27 @@ open class MainActivity : ZtBaseActivity(),
                             it
                         }
 
+                    alignGearWithTabs()
+
                     return true
                 }
 
             })
+    }
+
+    /** Keeps the gear level with the mode strip, and so above the navigation bar like the strip. */
+    private fun alignGearWithTabs() {
+        if (!::gearButton.isInitialized) return
+        val tabsBottom = (tabLayout.layoutParams as ViewGroup.MarginLayoutParams).bottomMargin
+        val gearHeight = if (gearButton.height > 0) {
+            gearButton.height
+        } else {
+            (48 * resources.displayMetrics.density).toInt()
+        }
+        val offset = ((tabLayout.height - gearHeight) / 2).coerceAtLeast(0)
+        gearButton.layoutParams = (gearButton.layoutParams as ViewGroup.MarginLayoutParams).also {
+            it.bottomMargin = tabsBottom + offset
+        }
     }
 
     fun finalizeMode(tab: TabLayout.Tab? = null) {
