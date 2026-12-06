@@ -103,7 +103,7 @@ class CountDownTimerUI @JvmOverloads constructor(
 
     private fun beforeTimeStarts() {
 
-        mActivity.settingsIcon.visibility = View.INVISIBLE
+        mActivity.setSettingsIconVisibility(View.INVISIBLE)
         mActivity.thirdOption.visibility = View.INVISIBLE
         mActivity.flipCameraCircle.visibility = View.INVISIBLE
         mActivity.tabLayout.visibility = View.INVISIBLE
@@ -121,7 +121,7 @@ class CountDownTimerUI @JvmOverloads constructor(
     }
 
     private fun onTimerEnd(isCancelled: Boolean = false) {
-        mActivity.settingsIcon.visibility = View.VISIBLE
+        mActivity.setSettingsIconVisibility(View.VISIBLE)
         mActivity.flipCameraCircle.visibility = View.VISIBLE
         mActivity.cancelButtonView.visibility = View.VISIBLE
         mActivity.cbCross.visibility = View.INVISIBLE

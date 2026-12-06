@@ -140,12 +140,13 @@ class SettingsDialog(val mActivity: MainActivity, themedContext: Context) :
         binding.openTimeLapse.setOnClickListener { openCamera(TimeLapseActivity::class.java) }
         binding.openLongExposure.setOnClickListener { openCamera(LongExposureActivity::class.java) }
         binding.openSlowMotion.setOnClickListener { openCamera(dev.sagron.zerotrustcamera.capture.zt.SlowMotionActivity::class.java) }
+        binding.openDocScan.setOnClickListener { openCamera(dev.sagron.zerotrustcamera.capture.zt.DocScanActivity::class.java) }
 
         window?.setBackgroundDrawableResource(android.R.color.transparent)
         window?.setDimAmount(0f)
 
         setOnDismissListener {
-            mActivity.settingsIcon.visibility = View.VISIBLE
+            mActivity.setSettingsIconVisibility(View.VISIBLE)
         }
 
         val background: View = binding.background
@@ -493,8 +494,14 @@ class SettingsDialog(val mActivity: MainActivity, themedContext: Context) :
                     mActivity.resources.getDimensionPixelSize(R.dimen.settings_dialog_horizontal_margin)
                 val moreSettingsButtonTopPadding =
                     (8 * mActivity.resources.displayMetrics.density).toInt()
+                // The camera-mode row sits under More settings, so it has to fit in the region too.
+                val cameraButtonsHeight = if (cameraButtons.visibility == View.VISIBLE) {
+                    cameraButtons.height + moreSettingsButtonTopPadding
+                } else {
+                    0
+                }
                 val totalDialogHeight = moreSettingsButton.height + moreSettingsButtonTopPadding +
-                        dialog.height
+                        cameraButtonsHeight + dialog.height
                 val availableWidth = dialog.width - (settingsDialogHorizontalMargin * 4)
                 val regionHeight = previewRegion()?.height() ?: binding.root.measuredHeight
                 val availableHeight = availableWidth.coerceAtMost(regionHeight) -
@@ -890,7 +897,7 @@ class SettingsDialog(val mActivity: MainActivity, themedContext: Context) :
 
         updateGridToggleUI()
 
-        mActivity.settingsIcon.visibility = View.INVISIBLE
+        mActivity.setSettingsIconVisibility(View.INVISIBLE)
         super.show()
         backCallback.isEnabled = true
 
