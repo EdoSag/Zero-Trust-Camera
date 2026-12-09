@@ -70,13 +70,30 @@ class SlowMotionActivity : ZtBaseActivity() {
     private var modes: List<SlowMotionMath.Mode> = emptyList()
     private var modeIndex = 0
 
-    // Camera objects, touched on [camThread]'s handler.
-    private var camThread: HandlerThread? = null
-    private var cam: Handler? = null
-    private var device: CameraDevice? = null
-    private var session: CameraConstrainedHighSpeedCaptureSession? = null
-    private var previewSurface: Surface? = null
-    private var recordSurface: Surface? = null
+    /**
+     * One opening of the camera, from the request to open it until everything it made is closed.
+     * The camera objects belong to the opening that made them, so a callback that arrives after
+     * the screen has let go of that opening can only touch (and close) its own camera.
+     */
+    private class Opening(val thread: HandlerThread, val handler: Handler) {
+        /** Set on the main thread once the screen has let go of this opening. */
+        @Volatile var cancelled = false
+
+        // The rest is touched on [handler] only.
+        /** The camera has answered the request to open: opened, disconnected or failed. */
+        var settled = false
+        /** The clean-up has run; whatever arrives after it must close itself. */
+        var cleaned = false
+        var device: CameraDevice? = null
+        var session: CameraConstrainedHighSpeedCaptureSession? = null
+        var previewSurface: Surface? = null
+        var recordSurface: Surface? = null
+    }
+
+    /** The opening the screen is using now. Main thread only. */
+    private var opening: Opening? = null
+
+    // Touched on the opening's handler.
     private var recorder: MediaRecorder? = null
     private var rawFile: File? = null
     private var vault = false
@@ -263,7 +280,7 @@ class SlowMotionActivity : ZtBaseActivity() {
     // ---- camera ---------------------------------------------------------------------------------
 
     private fun openWhenReady() {
-        if (device != null || isFinishing) return
+        if (opening != null || isFinishing) return
         if (texture.isAvailable) openCamera() else texture.surfaceTextureListener = object : TextureView.SurfaceTextureListener {
             override fun onSurfaceTextureAvailable(st: SurfaceTexture, w: Int, h: Int) = openCamera()
             override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, w: Int, h: Int) {}
@@ -274,48 +291,63 @@ class SlowMotionActivity : ZtBaseActivity() {
 
     @SuppressLint("MissingPermission")
     private fun openCamera() {
-        if (device != null || camThread != null) return
+        if (opening != null) return
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) return
         val t = HandlerThread("SlowMotion").also { it.start() }
-        camThread = t
         val h = Handler(t.looper)
-        cam = h
+        val o = Opening(t, h)
+        opening = o
         val m = mode
         try {
             getSystemService(CameraManager::class.java).openCamera(cameraId!!, object : CameraDevice.StateCallback() {
                 override fun onOpened(d: CameraDevice) {
-                    device = d
-                    startSession(d, m, h)
+                    o.settled = true
+                    if (o.cancelled) {
+                        // The screen closed (or changed speed) while the camera was still opening:
+                        // nobody else will close this camera.
+                        d.close()
+                        if (o.cleaned) o.thread.quitSafely()
+                        return
+                    }
+                    o.device = d
+                    startSession(o, d, m)
                 }
 
                 override fun onDisconnected(d: CameraDevice) {
+                    o.settled = true
                     d.close()
-                    if (device === d) device = null
+                    if (o.device === d) o.device = null
+                    if (o.cleaned) o.thread.quitSafely()
                 }
 
                 override fun onError(d: CameraDevice, error: Int) {
                     Log.e(TAG, "camera error $error")
+                    o.settled = true
                     d.close()
-                    if (device === d) device = null
-                    main.post { failed() }
+                    if (o.device === d) o.device = null
+                    if (o.cleaned) o.thread.quitSafely()
+                    main.post { failed(o) }
                 }
             }, h)
         } catch (e: Exception) {
             Log.e(TAG, "open", e)
-            failed()
+            // No callback will come for this opening.
+            h.post { o.settled = true }
+            failed(o)
         }
     }
 
     /** On the camera thread: the preview and a recording surface sized for [m]. */
-    private fun startSession(d: CameraDevice, m: SlowMotionMath.Mode, h: Handler) {
+    private fun startSession(o: Opening, d: CameraDevice, m: SlowMotionMath.Mode) {
+        val h = o.handler
         try {
             val st = texture.surfaceTexture ?: throw IllegalStateException("no preview")
             st.setDefaultBufferSize(m.width, m.height)
             val preview = Surface(st)
-            previewSurface = preview
+            o.previewSurface = preview
             // One recording surface for the whole session: each clip's MediaRecorder draws from it.
             val rec = MediaCodec.createPersistentInputSurface()
-            recordSurface = rec
+            o.recordSurface = rec
             // A throwaway recorder sizes the surface's buffers before the session sees it.
             val dummy = File(cacheDir, "slowmo-size.mp4")
             newRecorder(dummy, m, rec).apply {
@@ -330,39 +362,45 @@ class SlowMotionActivity : ZtBaseActivity() {
                 object : CameraCaptureSession.StateCallback() {
                     override fun onConfigured(s: CameraCaptureSession) {
                         val hs = s as CameraConstrainedHighSpeedCaptureSession
-                        session = hs
+                        if (o.cancelled) {
+                            // The clean-up is next in line, or has already run.
+                            try { hs.close() } catch (_: Exception) {}
+                            return
+                        }
+                        o.session = hs
                         try {
-                            burst(hs, d, m, recording = false)
+                            burst(o, hs, d, m, recording = false)
                             main.post {
+                                if (opening !== o) return@post
                                 ready = true
                                 if (!saving) button.isEnabled = true
                             }
                         } catch (e: Exception) {
                             Log.e(TAG, "preview", e)
-                            main.post { failed() }
+                            main.post { failed(o) }
                         }
                     }
 
                     override fun onConfigureFailed(s: CameraCaptureSession) {
                         Log.e(TAG, "session not configured for $m")
-                        main.post { failed() }
+                        main.post { failed(o) }
                     }
                 },
             )
             d.createCaptureSession(config)
         } catch (e: Exception) {
             Log.e(TAG, "session", e)
-            main.post { failed() }
+            main.post { failed(o) }
         }
     }
 
     /** The repeating burst: the preview alone, or the preview and the recording. */
-    private fun burst(s: CameraConstrainedHighSpeedCaptureSession, d: CameraDevice, m: SlowMotionMath.Mode, recording: Boolean) {
+    private fun burst(o: Opening, s: CameraConstrainedHighSpeedCaptureSession, d: CameraDevice, m: SlowMotionMath.Mode, recording: Boolean) {
         val b = d.createCaptureRequest(if (recording) CameraDevice.TEMPLATE_RECORD else CameraDevice.TEMPLATE_PREVIEW)
-        b.addTarget(previewSurface!!)
-        if (recording) b.addTarget(recordSurface!!)
+        b.addTarget(o.previewSurface!!)
+        if (recording) b.addTarget(o.recordSurface!!)
         b.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, Range(m.fps, m.fps))
-        s.setRepeatingBurst(s.createHighSpeedRequestList(b.build()), null, cam)
+        s.setRepeatingBurst(s.createHighSpeedRequestList(b.build()), null, o.handler)
     }
 
     private fun newRecorder(out: File, m: SlowMotionMath.Mode, surface: Surface): MediaRecorder =
@@ -379,36 +417,36 @@ class SlowMotionActivity : ZtBaseActivity() {
             setInputSurface(surface)
         }
 
+    /**
+     * Lets go of the current opening. Its camera objects are read and closed on its own thread,
+     * after whatever that thread was already doing, so an open or a session that was still on
+     * its way is closed too instead of being missed.
+     */
     private fun closeCamera() {
         ready = false
         if (::button.isInitialized) button.isEnabled = false
-        val h = cam
-        val t = camThread
-        cam = null
-        camThread = null
-        val s = session
-        val d = device
-        val p = previewSurface
-        val r = recordSurface
-        session = null
-        device = null
-        previewSurface = null
-        recordSurface = null
-        if (h != null && t != null) {
-            h.post {
-                try { s?.close() } catch (_: Exception) {}
-                try { d?.close() } catch (_: Exception) {}
-                p?.release()
-                r?.release()
-                t.quitSafely()
-            }
-        } else {
-            d?.close()
+        val o = opening ?: return
+        opening = null
+        o.cancelled = true
+        o.handler.post {
+            try { o.session?.close() } catch (_: Exception) {}
+            try { o.device?.close() } catch (_: Exception) {}
+            o.previewSurface?.release()
+            o.recordSurface?.release()
+            o.session = null
+            o.device = null
+            o.previewSurface = null
+            o.recordSurface = null
+            o.cleaned = true
+            // While the camera is still opening, the thread stays so its answer can arrive and
+            // close that camera; the answer then ends the thread.
+            if (o.settled) o.thread.quitSafely()
         }
     }
 
-    private fun failed() {
-        if (isFinishing) return
+    /** Something went wrong in [o]. Ignored when the screen has already let go of it. */
+    private fun failed(o: Opening) {
+        if (opening !== o || isFinishing) return
         Toast.makeText(this, R.string.slowmo_failed, Toast.LENGTH_LONG).show()
         finish()
     }
@@ -417,7 +455,8 @@ class SlowMotionActivity : ZtBaseActivity() {
 
     private fun start() {
         if (saving || recording || !ready) return
-        val h = cam ?: return
+        val o = opening ?: return
+        val h = o.handler
         val ctx = applicationContext
         val toVault = CamConfig.isPrivateVaultOn(ctx) && VaultKeys.isSetUp(ctx)
         val m = mode
@@ -429,16 +468,16 @@ class SlowMotionActivity : ZtBaseActivity() {
         main.post(clock)
         h.post {
             try {
-                val s = session ?: throw IllegalStateException("no session")
-                val d = device ?: throw IllegalStateException("no camera")
+                val s = o.session ?: throw IllegalStateException("no session")
+                val d = o.device ?: throw IllegalStateException("no camera")
                 vault = toVault
                 val f = if (toVault) VaultStore.newTempFile(ctx, ".mp4")
                     else File(ctx.cacheDir, "slowmo-" + System.nanoTime() + ".mp4")
                 rawFile = f
-                val r = newRecorder(f, m, recordSurface!!)
+                val r = newRecorder(f, m, o.recordSurface!!)
                 r.prepare()
                 recorder = r
-                burst(s, d, m, recording = true)
+                burst(o, s, d, m, recording = true)
                 r.start()
             } catch (e: Exception) {
                 Log.e(TAG, "start", e)
@@ -473,7 +512,7 @@ class SlowMotionActivity : ZtBaseActivity() {
         busy.visibility = View.VISIBLE
         val ctx = applicationContext
         val m = mode
-        val h = cam
+        val o = opening
         val done = Runnable {
             val r = recorder
             val f = rawFile
@@ -490,14 +529,14 @@ class SlowMotionActivity : ZtBaseActivity() {
             } finally {
                 r?.release()
             }
-            val s = session
-            val d = device
-            if (s != null && d != null) {
-                try { burst(s, d, m, recording = false) } catch (e: Exception) { Log.w(TAG, "preview", e) }
+            val s = o?.session
+            val d = o?.device
+            if (o != null && !o.cancelled && s != null && d != null) {
+                try { burst(o, s, d, m, recording = false) } catch (e: Exception) { Log.w(TAG, "preview", e) }
             }
             worker.execute { save(ctx, f, ok, toVault, m) }
         }
-        if (h == null || !h.post(done)) done.run()
+        if (o == null || !o.handler.post(done)) done.run()
     }
 
     /** On [worker]: stretches the clip and keeps it. */
