@@ -9,7 +9,8 @@ import 'package:zt_suite_items/zt_suite_items.dart' as suite;
 /// (zt_suite_items), with Camera's keys. What Camera writes must keep
 /// reading there, field by field, and the other way round.
 void main() {
-  final takenAt = DateTime.utc(2026, 12, 16, 9, 30);
+  // Kept as milliseconds and read back in the phone's time zone.
+  final takenAt = DateTime(2026, 12, 16, 9, 30);
   ZtAttachmentRef ref(String id, int size) => ZtAttachmentRef(
     id: id,
     key: Uint8List.fromList(List<int>.generate(32, (i) => i)),

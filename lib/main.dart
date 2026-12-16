@@ -54,6 +54,7 @@ class ZeroTrustCameraApp extends ConsumerStatefulWidget {
 class _ZeroTrustCameraAppState extends ConsumerState<ZeroTrustCameraApp>
     with WidgetsBindingObserver {
   final _navigator = GlobalKey<NavigatorState>();
+  bool _resetWaiting = false;
 
   @override
   void initState() {
@@ -62,7 +63,7 @@ class _ZeroTrustCameraAppState extends ConsumerState<ZeroTrustCameraApp>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       // A reset-password link that finished signing in before this screen
       // listened.
-      if (ref.read(ztPasswordRecoveryProvider)) _openAccount();
+      _openAccountToReset();
       // The camera's gallery button opens these screens on the Private
       // vault.
       _showRequestedScreen();
@@ -100,10 +101,23 @@ class _ZeroTrustCameraAppState extends ConsumerState<ZeroTrustCameraApp>
     }
   }
 
-  /// The account page on top of the first page.
-  void _openAccount() {
-    _navigator.currentState
-      ?..popUntil((Route<dynamic> r) => r.isFirst)
+  /// The account page on top of the first page, to choose a new password,
+  /// while a reset link's recovery sign-in waits.
+  void _openAccountToReset() {
+    if (!mounted || !ref.read(ztPasswordRecoveryProvider)) return;
+    final nav = _navigator.currentState;
+    if (nav == null) {
+      // No navigator yet: the first frames wait for the strings to load.
+      if (_resetWaiting) return;
+      _resetWaiting = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _resetWaiting = false;
+        _openAccountToReset();
+      });
+      return;
+    }
+    nav
+      ..popUntil((Route<dynamic> r) => r.isFirst)
       ..push(AccountGate.route());
   }
 
@@ -117,7 +131,7 @@ class _ZeroTrustCameraAppState extends ConsumerState<ZeroTrustCameraApp>
     // page is open) is what catches the link, and the account page is then
     // opened to show "choose a new password".
     ref.listen<bool>(ztPasswordRecoveryProvider, (_, bool recovering) {
-      if (recovering) _openAccount();
+      if (recovering) _openAccountToReset();
     });
     return ZtAppFrame(
       // On-device task switcher label; the store name is Zero-Trust Camera.
