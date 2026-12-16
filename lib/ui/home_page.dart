@@ -4,7 +4,6 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 
 import '../app/account_gate.dart';
-import '../app/auth_providers.dart';
 import '../app/camera_bridge.dart';
 import '../app/camera_config.dart';
 import '../l10n/l10n.dart';
@@ -29,7 +28,7 @@ class HomePage extends ConsumerWidget {
     final l = context.l10n;
     final zt = ZtL10n.of(context);
     final theme = Theme.of(context);
-    final user = ref.watch(currentUserProvider);
+    final signedIn = ref.watch(ztSignedInUserIdProvider) != null;
     final themeMode = ref.watch(themeModeProvider);
     final language = ref.watch(ztLanguageProvider);
     final offline = ref.watch(offlineBuildProvider);
@@ -77,7 +76,7 @@ class HomePage extends ConsumerWidget {
               title: Text(l.offlineBuildTitle),
               subtitle: Text(l.offlineBuildBody),
             )
-          else if (user == null)
+          else if (!signedIn)
             ListTile(
               leading: const Icon(Icons.account_circle_outlined),
               title: Text(l.accountSignIn),
@@ -87,7 +86,9 @@ class HomePage extends ConsumerWidget {
           else
             ListTile(
               leading: const Icon(Icons.account_circle_outlined),
-              title: Text(user.email ?? zt.account),
+              title: Text(
+                ref.watch(accountServiceProvider).currentEmail ?? zt.account,
+              ),
               subtitle: Text(l.accountManage),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => _openAccount(context),
@@ -228,9 +229,8 @@ class HomePage extends ConsumerWidget {
     );
   }
 
-  void _openAccount(BuildContext context) => Navigator.of(
-    context,
-  ).push(MaterialPageRoute<void>(builder: (_) => const AccountGate()));
+  void _openAccount(BuildContext context) =>
+      Navigator.of(context).push(AccountGate.route());
 
   /// English, Hebrew or the phone's language, as in the shared settings.
   Future<void> _pickLanguage(

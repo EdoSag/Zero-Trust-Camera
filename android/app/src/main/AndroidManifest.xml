@@ -46,10 +46,10 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
-            <!-- Links are handled by the app's own code (EmailLinks), not
+            <!-- Links are handled by the core's ZtEmailLinks, not
                  Flutter's router. -->
             <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
-            <!-- Password-reset emails: https://zerotrust.bz/auth/camera/#token_hash=… (see EmailLinks). -->
+            <!-- Password-reset emails: https://zerotrust.bz/auth/camera/#token_hash=… (see ZtEmailLinks). -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
