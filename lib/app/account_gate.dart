@@ -4,7 +4,6 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 
 import 'auth_providers.dart';
-import 'email_links.dart';
 
 /// The Zero-Trust account, for those who want one: the camera works without
 /// it. Routes between the shared account screens and the shared settings.
@@ -68,8 +67,9 @@ class _AccountGateState extends ConsumerState<AccountGate>
 
   void _forgotPassword() => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) =>
-          ZtForgotPasswordScreen(redirectTo: EmailLinks.passwordReset),
+      builder: (_) => ZtForgotPasswordScreen(
+        redirectTo: ZtEmailLinks.passwordResetFor('camera'),
+      ),
     ),
   );
 
@@ -101,10 +101,10 @@ class _AccountGateState extends ConsumerState<AccountGate>
       );
     }
 
-    if (ref.watch(passwordRecoveryProvider)) {
+    if (ref.watch(ztPasswordRecoveryProvider)) {
       return ZtResetPasswordScreen(
         onUnlocked: (UnlockResult result) {
-          ref.read(passwordRecoveryProvider.notifier).done();
+          ref.read(ztPasswordRecoveryProvider.notifier).done();
           _onUnlocked(result);
         },
       );
@@ -113,7 +113,7 @@ class _AccountGateState extends ConsumerState<AccountGate>
     final user = ref.watch(currentUserProvider);
     if (user == null || _signingIn) {
       return ZtSignInScreen(
-        emailRedirectTo: EmailLinks.confirmed,
+        emailRedirectTo: ZtEmailLinks.confirmed,
         onUnlocked: _onUnlocked,
         onForgotPassword: _forgotPassword,
       );

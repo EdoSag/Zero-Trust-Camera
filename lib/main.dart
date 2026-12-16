@@ -9,10 +9,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 
 import 'app/account_gate.dart';
-import 'app/auth_providers.dart';
 import 'app/camera_bridge.dart';
 import 'app/camera_config.dart';
-import 'app/email_links.dart';
 import 'l10n/l10n.dart';
 import 'private_vault/vault_page.dart';
 import 'ui/home_page.dart';
@@ -31,7 +29,7 @@ Future<void> main() async {
   );
   // The Offline build has no account, so no email links to wait for.
   if (!const bool.fromEnvironment('ZT_OFFLINE')) {
-    unawaited(EmailLinks.listen());
+    unawaited(ZtEmailLinks.listen());
   }
   // The camera screens started from GrapheneOS Camera (MIT): its notice is
   // listed under Open source licences.
@@ -111,7 +109,7 @@ class _ZeroTrustCameraAppState extends ConsumerState<ZeroTrustCameraApp>
     // the account page. Listening from the start (not only once the account
     // page is open) is what catches the link, and the account page is then
     // opened to show "choose a new password".
-    ref.listen<bool>(passwordRecoveryProvider, (_, bool recovering) {
+    ref.listen<bool>(ztPasswordRecoveryProvider, (_, bool recovering) {
       if (!recovering) return;
       _navigator.currentState
         ?..popUntil((Route<dynamic> r) => r.isFirst)
