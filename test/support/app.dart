@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
-import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:zero_trust_core/testing.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
-import 'package:zerotrust_camera/app/auth_providers.dart';
 import 'package:zerotrust_camera/app/camera_bridge.dart';
 import 'package:zerotrust_camera/app/camera_config.dart';
 import 'package:zerotrust_camera/l10n/l10n.dart';
@@ -39,12 +38,11 @@ class FakeBridge extends CameraBridge {
 
 late FakeBridge bridge;
 
-/// [home] inside the app's real theme and languages, with no account
-/// (or [user]) and nothing native behind it.
+/// [home] inside the app's real theme and languages, signed out of an
+/// account server that is never reached, and nothing native behind it.
 Widget app(
   Widget home, {
   Locale locale = ZtLanguages.english,
-  User? user,
   List<Override> overrides = const [],
 }) {
   bridge = FakeBridge();
@@ -53,7 +51,9 @@ Widget app(
       ztAppConfigProvider.overrideWithValue(cameraAppConfig),
       ztPreferencesStoreProvider.overrideWithValue(InMemoryPreferencesStore()),
       cameraBridgeProvider.overrideWithValue(bridge),
-      currentUserProvider.overrideWithValue(user),
+      accountServiceProvider.overrideWithValue(
+        AccountService(FakeAccountBackend(), params: fastKdf),
+      ),
       ...overrides,
     ],
     child: Consumer(

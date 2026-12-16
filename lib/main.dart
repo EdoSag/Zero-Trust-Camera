@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 
 import 'app/account_gate.dart';
@@ -20,33 +19,28 @@ import 'ui/home_page.dart';
 /// The camera itself (viewfinder, shutter, gallery, camera settings) is
 /// native Android code in `android/capture`, and is what the launcher opens;
 /// these screens open from its settings.
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await dotenv.load(fileName: '.env');
-  await Supabase.initialize(
-    url: dotenv.env['SUPABASE_URL']!,
-    publishableKey: dotenv.env['SUPABASE_ANON_KEY']!,
-  );
-  // The Offline build has no account, so no email links to wait for.
-  if (!const bool.fromEnvironment('ZT_OFFLINE')) {
-    unawaited(ZtEmailLinks.listen());
-  }
-  // The camera screens started from GrapheneOS Camera (MIT): its notice is
-  // listed under Open source licences.
-  LicenseRegistry.addLicense(() async* {
-    yield LicenseEntryWithLineBreaks(const [
-      'Camera screens (from GrapheneOS Camera)',
-    ], await rootBundle.loadString('assets/licenses/capture-upstream.txt'));
-  });
-  // English or Hebrew, as picked in Settings, from the first frame.
-  await ZtLanguageController.preload();
-  runApp(
-    ProviderScope(
-      overrides: [ztAppConfigProvider.overrideWithValue(cameraAppConfig)],
-      child: const ZeroTrustCameraApp(),
-    ),
-  );
-}
+///
+/// The core's start (ztRunApp): the language picked in Settings, the
+/// account server, then the links in account emails (ZtEmailLinks), before
+/// the first screen. The Offline build has no account: no server, so no
+/// email links to wait for.
+Future<void> main() => ztRunApp(
+  config: cameraAppConfig,
+  beforeStart: () async {
+    await dotenv.load(fileName: '.env');
+    // The camera screens started from GrapheneOS Camera (MIT): its notice
+    // is listed under Open source licences.
+    LicenseRegistry.addLicense(() async* {
+      yield LicenseEntryWithLineBreaks(const [
+        'Camera screens (from GrapheneOS Camera)',
+      ], await rootBundle.loadString('assets/licenses/capture-upstream.txt'));
+    });
+  },
+  server: const bool.fromEnvironment('ZT_OFFLINE')
+      ? null
+      : () => ZtServer.fromEnv(dotenv.env),
+  app: const ZeroTrustCameraApp(),
+);
 
 class ZeroTrustCameraApp extends ConsumerStatefulWidget {
   const ZeroTrustCameraApp({super.key, this.home = const HomePage()});
@@ -65,8 +59,14 @@ class _ZeroTrustCameraAppState extends ConsumerState<ZeroTrustCameraApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    // The camera's gallery button opens these screens on the Private vault.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _showRequestedScreen());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // A reset-password link that finished signing in before this screen
+      // listened.
+      if (ref.read(ztPasswordRecoveryProvider)) _openAccount();
+      // The camera's gallery button opens these screens on the Private
+      // vault.
+      _showRequestedScreen();
+    });
     // The camera screens follow the language picked here: now, and (in
     // build) every time it changes.
     ref
@@ -100,6 +100,13 @@ class _ZeroTrustCameraAppState extends ConsumerState<ZeroTrustCameraApp>
     }
   }
 
+  /// The account page on top of the first page.
+  void _openAccount() {
+    _navigator.currentState
+      ?..popUntil((Route<dynamic> r) => r.isFirst)
+      ..push(AccountGate.route());
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen<Locale?>(ztLanguageProvider, (_, Locale? next) {
@@ -110,34 +117,17 @@ class _ZeroTrustCameraAppState extends ConsumerState<ZeroTrustCameraApp>
     // page is open) is what catches the link, and the account page is then
     // opened to show "choose a new password".
     ref.listen<bool>(ztPasswordRecoveryProvider, (_, bool recovering) {
-      if (!recovering) return;
-      _navigator.currentState
-        ?..popUntil((Route<dynamic> r) => r.isFirst)
-        ..push(MaterialPageRoute<void>(builder: (_) => const AccountGate()));
+      if (recovering) _openAccount();
     });
-    return ZtThemeBuilder(
-      builder: (context, theme, darkTheme, mode) => MaterialApp(
-        // On-device task switcher label; the store name is Zero-Trust Camera.
-        title: 'ZT Camera',
-        navigatorKey: _navigator,
-        theme: theme,
-        darkTheme: darkTheme,
-        themeMode: mode,
-        // English (default) or Hebrew, from Appearance → Language.
-        locale: ref.watch(ztLanguageProvider),
-        supportedLocales: ZtLanguages.supported,
-        localizationsDelegates: const [
-          AppL10n.delegate,
-          ...ZtLanguages.delegates,
-        ],
-        home: ZtSignInHandoffScope(child: widget.home),
-        // Any touch on any screen counts as activity for auto-lock.
-        builder: (BuildContext context, Widget? child) => Listener(
-          onPointerDown: (_) =>
-              ref.read(vaultControllerProvider.notifier).touch(),
-          child: child,
-        ),
-      ),
+    return ZtAppFrame(
+      // On-device task switcher label; the store name is Zero-Trust Camera.
+      title: 'ZT Camera',
+      // The Private vault is pushed from outside the widget tree (the
+      // camera's gallery button, on resume), and the account page by a
+      // reset link.
+      navigatorKey: _navigator,
+      localizationsDelegates: const [AppL10n.delegate],
+      home: widget.home,
     );
   }
 }

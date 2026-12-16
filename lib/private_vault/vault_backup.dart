@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:zero_trust_core/zero_trust_core.dart';
 
-import '../app/auth_providers.dart';
 import '../app/camera_config.dart';
 import '../l10n/l10n.dart';
 import 'vault_backend.dart';
@@ -649,7 +648,7 @@ final backupAccountProvider = Provider<String?>(
   (ref) =>
       !ref.watch(offlineBuildProvider) &&
           ref.watch(vaultControllerProvider) is VaultUnlocked
-      ? ref.watch(currentUserProvider)?.id
+      ? ref.watch(ztSignedInUserIdProvider)
       : null,
 );
 
