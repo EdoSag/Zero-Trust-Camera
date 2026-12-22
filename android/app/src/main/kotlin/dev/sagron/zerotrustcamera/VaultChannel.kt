@@ -22,6 +22,7 @@ import android.os.Looper
 import android.view.WindowManager
 import androidx.core.content.FileProvider
 import androidx.fragment.app.FragmentActivity
+import bz.zerotrust.core.ZtScreenGuard
 import dev.sagron.zerotrustcamera.capture.CamConfig
 import dev.sagron.zerotrustcamera.capture.zt.Describe
 import dev.sagron.zerotrustcamera.capture.zt.Ocr
@@ -148,7 +149,10 @@ class VaultChannel(
                 // No screenshots and a blank preview in Recents while the vault is on screen.
                 if (call.argument<Boolean>("on") == true) {
                     activity.window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                } else {
+                } else if (!ZtScreenGuard.isOn(activity)) {
+                    // Leaving the vault only lifts the flag when the person has
+                    // not asked for screenshots to be blocked in the whole app
+                    // (Settings > Security > Allow screenshots, off).
                     activity.window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 }
                 result.success(null)
