@@ -7,7 +7,8 @@
 # shared by every app; see its header for what each run does.
 #
 # Its own steps: the OCR and picture search model files (before-checks), the
-# capture module tests (after-tests) and the Offline edition (after-apk).
+# capture module tests and the Offline edition (after-apk, once the first
+# build has made Gradle's wrapper).
 #
 # One-time setup (Settings > Secrets and variables > Actions > New secret):
 #   ANDROID_KEYSTORE_BASE64   the release keystore, base64 encoded
@@ -45,9 +46,8 @@ jobs:
       before-checks: |
         tool/fetch_tessdata.sh
         tool/fetch_vision_model.sh
-      after-tests: |
-        cd android && ./gradlew :capture:testDebugUnitTest
       after-apk: |
+        (cd android && ./gradlew :capture:testDebugUnitTest)
         # The Offline edition: no network permission and its own app id.
         flutter build apk --release --build-number="$BUILD" \
           --android-project-arg zt.offline=true --dart-define=ZT_OFFLINE=true
